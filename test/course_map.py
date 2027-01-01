@@ -92,7 +92,7 @@ def ls(k, v): return f"localStorage.setItem('nwlab.{k}', JSON.stringify({json.du
 OLD = {'first-query': ['fq-01-what-is-a-table', 'fq-02-select-columns', 'fq-03-order-and-top', 'fq-04-aliases-distinct'],
        'filtering': ['flt-01-where-basics', 'flt-02-and-or-in', 'flt-03-like-and-ranges', 'flt-04-null-and-not'],
        'transforming': ['trn-01-calculated-columns', 'trn-02-nulls-in-math', 'trn-03-dates-and-text'],
-       'summarising': ['sum-01-one-number', 'sum-02-group-by', 'sum-03-groups-and-sorting', 'sum-04-where-vs-having'],
+       'summarising': ['sum-01-one-number', 'sum-05-what-count-counts', 'sum-02-group-by', 'sum-03-groups-and-sorting', 'sum-04-where-vs-having'],
        'joins': ['jn-01-keys-and-why', 'jn-02-inner-and-left', 'jn-03-join-then-count'],
        'case-when': ['case-01-freight-bands', 'case-02-custom-order', 'case-03-conditional-aggregation', 'case-04-missing-values'],
        'subqueries': ['subq-01-where-subqueries', 'subq-02-derived-tables', 'subq-03-scalar-select', 'subq-04-exists'],

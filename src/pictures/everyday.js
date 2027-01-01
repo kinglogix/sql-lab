@@ -20,7 +20,7 @@ function note(el, m, t) { el.textContent = t; m.from(el, { opacity: 0 }, 350); }
 var INK = 'stroke="#4a2f2a" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"';
 
 /* the SQL box: n slots. show(m, [[sql, words, lit]]) rewrites it; a line that changed or is working is lit */
-var WORDS = /\b(SELECT|FROM|WHERE|BETWEEN|AND|GROUP BY|ORDER BY|AS|COUNT|MONTH|YEAR|DATEFROMPARTS|DATEADD|EOMONTH|TRIM|REPLACE|CONCAT|STRING_AGG|WITHIN GROUP|LEFT|SUBSTRING|CHARINDEX|LEN|TRY_CAST|CAST|INT|date|month|day)\b/;
+var WORDS = /\b(SELECT|FROM|WHERE|BETWEEN|AND|GROUP BY|ORDER BY|AS|COUNT|MONTH|YEAR|DATEFROMPARTS|DATEADD|EOMONTH|TRIM|DISTINCT|REPLACE|CONCAT|STRING_AGG|WITHIN GROUP|LEFT|SUBSTRING|CHARINDEX|LEN|TRY_CAST|CAST|INT|date|month|day)\b/;
 function mark(code, sql) {
   code.textContent = '';
   sql.split(new RegExp(WORDS.source, 'g')).forEach(function (bit, i) {
@@ -267,6 +267,34 @@ V.add('messy-labels', {
   }
 });
 
+/* ---------- four orders, counted three ways ---------- */
+var ORDERS = [['1', 'Jun 3', 'France'], ['2', 'Jun 4', 'France'], ['3', null, 'Brazil'], ['4', 'Jun 6', 'France']];
+V.add('three-counts', {
+  d: {}, gap: 3200, follow: true,
+  b: function (S, P, m) {
+    var Q = codeBox(S, 2);
+    var wrap = box('ev-tally', S), head = box('ev-trow ev-thead', wrap);
+    ['OrderID', 'Shipped', 'Country', ''].forEach(function (t) { txt('', head, t); });
+    var T = ORDERS.map(function (o) {
+      var r = box('ev-trow', wrap), c = o.map(function (v) { return txt(v == null ? 'ev-tc ev-none' : 'ev-tc', r, v == null ? 'NULL' : v); });
+      return { o: o, el: r, c: c, n: txt('ev-tn sqv-off', r, '', 'b') };
+    });
+    var out = txt('ev-tout sqv-off', S, '', 'p'), key = say(S, 'Order 3 has not shipped yet');
+    Q.show(m, [['SELECT OrderID, Shipped, Country', ''], ['FROM Orders;', '']]);
+    T.forEach(function (t) { ans(t.el, [Number(t.o[0]), t.o[1], t.o[2]]); });
+    function count(col, pick, name, words) {
+      var n = 0; T.forEach(function (t, i) { unans(t.el); t.c.forEach(function (c, j) { c.classList.toggle('ev-on', pick(t, i) && (col < 0 || j === col)); });
+        t.el.classList.toggle('ev-skip', !pick(t, i)); off(t.n, !pick(t, i)); if (pick(t, i)) { n++; t.n.textContent = String(n); m.from(t.n, { opacity: 0, transform: 'scale(1.6)' }, 300, 250 + n * 300); } });
+      out.textContent = name + ': ' + n; off(out, false); ans(out, [n]); m.from(out, { opacity: 0 }, 400, 1600); note(key, m, words);
+    }
+    return { s: 'Start: four orders. How many are there?', ph: [
+      ['COUNT(*) counts every row, blanks and all', function () { Q.show(m, [['SELECT COUNT(*) AS Orders', 'all rows', 1], ['FROM Orders;', '']]); count(-1, function () { return true; }, 'Orders', 'Every row counts'); return 2000; }],
+      ['COUNT(Shipped) looks in one column and skips the blank. Three have shipped', function () { Q.show(m, [['SELECT COUNT(Shipped) AS Shipped', 'filled in', 1], ['FROM Orders;', '']]); count(1, function (t) { return t.o[1] != null; }, 'Shipped', 'The NULL is left out'); return 2000; }],
+      ['COUNT(DISTINCT Country) counts each country the first time it sees it', function () { Q.show(m, [['SELECT COUNT(DISTINCT Country) AS Countries', 'once each', 1], ['FROM Orders;', '']]); count(2, function (t, i) { return ORDERS.findIndex(function (o) { return o[2] === t.o[2]; }) === i; }, 'Countries', 'France was already counted'); return 2000; }]
+    ] };
+  }
+});
+
 /* ---------- labels for three tins: columns join across a row, then rows join into one line ---------- */
 var PAIRS = [['Tea', 'Mint'], ['Tea', 'Plum'], ['Coffee', 'Dark']];
 V.add('join-strips', {
@@ -456,7 +484,7 @@ V.add('kitchen-scale', {
 });
 
 /* ---------- styles ---------- */
-var IDS = ['month-drawer', 'calendar-pages', 'messy-labels', 'label-parts', 'join-strips', 'kitchen-scale'];
+var IDS = ['month-drawer', 'calendar-pages', 'messy-labels', 'label-parts', 'join-strips', 'three-counts', 'kitchen-scale'];
 var F = '.sqv:is(' + IDS.map(function (i) { return '[data-sqv=' + i + ']'; }).join(',') + ')';
 var mo = 'var(--sqv-mo)', sa = 'var(--sqv-sa)', ink = 'var(--sqv-ink)', fg = 'var(--sqv-fg)', mu = 'var(--sqv-mu)', card = 'var(--sqv-card)', ac = 'var(--sqv-ac)';
 var kw = 'var(--kw,#2b6670)', pink = 'var(--pinktext,var(--sqv-ac))', lit = 'var(--sqs-lit)';
@@ -467,7 +495,7 @@ K.css('\n' + [
   F + ' .sqv-sb{display:inline-flex;align-items:center;justify-content:center;line-height:1.2;padding:8px 13px;min-height:36px}',
   '.ev-sql .sqs-ln{border-radius:6px;padding:0 5px;border-left:3px solid transparent;column-gap:6px}.sqv .ev-sql .sqs-ln.ev-lit{background:color-mix(in srgb,' + ac + ' 15%,transparent);border-left-color:' + ac + '}',
   '.sqv .ev-say{margin:10px auto 2px;text-align:center;font:600 13px/1.4 ' + sa + ';color:' + fg + '}',
-  '.ev-drawer,.ev-loose,.ev-pages,.ev-cal,.ev-shelf,.ev-tags,.ev-strips,.ev-kitchen,.ev-err{max-width:440px;margin-left:auto;margin-right:auto}',
+  '.ev-drawer,.ev-loose,.ev-pages,.ev-cal,.ev-shelf,.ev-tags,.ev-strips,.ev-tally,.ev-kitchen,.ev-err{max-width:440px;margin-left:auto;margin-right:auto}',
   /* the drawer */
   '.ev-drawer{margin-top:10px;padding:0 8px 8px;border:2px solid ' + ink + ';border-radius:8px 8px 14px 14px;background:var(--ev-wood)}',
   '.ev-front{display:flex;justify-content:center;align-items:center;gap:14px;padding:2px 0}.ev-knob{width:11px;height:11px;border-radius:50%;border:1.6px solid ' + ink + ';background:' + card + '}',
@@ -501,6 +529,11 @@ K.css('\n' + [
   '.ev-label{margin-top:-30px;position:relative;padding:1px 3px;border:1.4px solid ' + ink + ';border-radius:3px;background:' + card + ';font:700 12px/17px ' + mo + ';color:' + fg + ';white-space:pre;letter-spacing:-.03em}',
   '.ev-sp,.ev-dash{display:inline-block;border-radius:3px;background:color-mix(in srgb,' + pink + ' 24%,' + card + ');color:' + fg + '}',
   '.ev-tin .ev-was{display:block;height:18px;margin-top:11px;font:12px/18px ' + mo + ';color:' + mu + ';white-space:pre;letter-spacing:-.05em;text-decoration:line-through}',
+  /* tally */
+  '.ev-tally{margin-top:10px;border:1.8px solid ' + ink + ';border-radius:10px;overflow:hidden;background:' + card + '}',
+  '.ev-trow{display:grid;grid-template-columns:72px minmax(0,1fr) minmax(0,1fr) 30px;gap:6px;align-items:center;padding:4px 10px;color:' + fg + ';font:600 13px/24px ' + mo + ';border-top:1px dashed color-mix(in srgb,' + ink + ' 35%,transparent)}.ev-thead{border-top:0;color:' + mu + ';font:600 12px/20px ' + sa + '}',
+  '.ev-tc{padding:0 6px;border-radius:5px;white-space:nowrap}.ev-none{color:' + mu + ';font-style:italic}.ev-tc.ev-on{background:' + lit + '}.ev-skip{opacity:.62}.ev-tn{justify-self:end;min-width:22px;text-align:center;border:1.6px solid ' + ink + ';border-radius:50%;font:700 12px/20px ' + mo + '}',
+  '.ev-tout{padding-top:8px;text-align:center;font:700 16px/24px ' + mo + ';color:' + fg + '}',
   /* strips */
   '.ev-strips{display:flex;flex-direction:column;gap:8px;margin-top:10px;min-height:118px}',
   '.ev-strip{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;min-height:34px}.ev-strip .ev-cut{white-space:nowrap}.ev-to{color:' + mu + ';font:700 15px/1 ' + sa + '}.ev-joined{border-width:2px}',

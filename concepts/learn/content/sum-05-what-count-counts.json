@@ -1,0 +1,591 @@
+{
+  "format": "sqllab-lesson/1",
+  "id": "sum-05-what-count-counts",
+  "topic": "intermediate",
+  "order": 2,
+  "title": "What exactly are you counting?",
+  "summary": "Count rows, filled-in cells, or different values, and find out how many are missing.",
+  "dataset": "northwind",
+  "minutes": 12,
+  "difficulty": 1,
+  "concepts": [
+    "aggregate",
+    "nulls"
+  ],
+  "prerequisites": {
+    "lessons": [
+      "sum-01-one-number"
+    ],
+    "concepts": [
+      "select",
+      "filter",
+      "nulls"
+    ]
+  },
+  "objectives": [
+    "Say why COUNT(*) and COUNT(column) can give different answers.",
+    "Count each different value once with COUNT(DISTINCT column).",
+    "Work out how many are missing."
+  ],
+  "quickCheck": {
+    "passRule": "all-first-try",
+    "blocks": [
+      {
+        "type": "predict",
+        "id": "qc-region",
+        "ask": "choice",
+        "question": "The Germany orders never have a ShipRegion. What does this return?",
+        "sql": [
+          "SELECT COUNT(ShipRegion) AS with_region",
+          "FROM dbo.Orders",
+          "WHERE ShipCountry = 'Germany';"
+        ],
+        "cell": {
+          "row": 0,
+          "column": "with_region"
+        },
+        "choices": [
+          {
+            "text": "0",
+            "correct": true,
+            "value": 0
+          },
+          {
+            "text": "122",
+            "correct": false,
+            "value": 122,
+            "why": "That is COUNT(*), every Germany order. COUNT(ShipRegion) only counts cells that have something in them."
+          },
+          {
+            "text": "NULL",
+            "correct": false,
+            "value": "NULL",
+            "why": "COUNT never returns NULL; when nothing is filled in, it returns 0."
+          }
+        ],
+        "explain": "Zero. COUNT(column) counts filled-in cells, and every Germany ShipRegion is empty.",
+        "concepts": [
+          "aggregate",
+          "nulls"
+        ],
+        "difficulty": 1
+      },
+      {
+        "type": "predict",
+        "id": "qc-distinct",
+        "ask": "choice",
+        "question": "Beverages has 12 products from 8 suppliers. What does this return?",
+        "sql": [
+          "SELECT COUNT(DISTINCT SupplierID) AS suppliers",
+          "FROM dbo.Products",
+          "WHERE CategoryID = 1;"
+        ],
+        "choices": [
+          {
+            "text": "12",
+            "correct": false,
+            "why": "That counts the products. DISTINCT counts each supplier once."
+          },
+          {
+            "text": "8",
+            "correct": true
+          },
+          {
+            "text": "4",
+            "correct": false,
+            "why": "That is the difference between the two."
+          }
+        ],
+        "expected": {
+          "rowCount": 1,
+          "rows": [
+            [
+              8
+            ]
+          ]
+        },
+        "explain": "Each supplier once.",
+        "concepts": [
+          "aggregate"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "understand",
+      "title": "Three kinds of how many",
+      "minutes": 2,
+      "blocks": [
+        {
+          "type": "text",
+          "md": "**How many orders?** It sounds like one question. But do you mean all of them, the ones already shipped, or how many countries they went to?"
+        },
+        {
+          "type": "visual",
+          "id": "three-counts",
+          "alt": "Four orders with a shipped date and a country. COUNT(*) counts every row: 4. COUNT(Shipped) skips the one with no date: 3. COUNT(DISTINCT Country) counts France and Brazil once each: 2."
+        },
+        {
+          "type": "text",
+          "md": "Same four rows, three honest answers. What you put inside the brackets decides which question you asked."
+        }
+      ]
+    },
+    {
+      "kind": "see",
+      "title": "Rows, cells, different values",
+      "minutes": 4,
+      "blocks": [
+        {
+          "type": "idea",
+          "title": "COUNT(column) skips the blanks"
+        },
+        {
+          "type": "text",
+          "md": "`COUNT(*)` counts every row. `COUNT(ShippedDate)` counts only the rows where ShippedDate **has something in it**. A NULL is left out."
+        },
+        {
+          "type": "text",
+          "md": "**Why you need it:** it tells you how complete something is. How many orders have gone out, or how many customers gave you a phone number."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-null",
+          "caption": "COUNT(*) and COUNT(column) can differ",
+          "sql": [
+            "SELECT COUNT(*) AS all_orders,",
+            "       COUNT(ShippedDate) AS shipped,",
+            "       COUNT(ShipRegion) AS with_region",
+            "FROM dbo.Orders;"
+          ],
+          "expected": {
+            "rowCount": 1,
+            "firstRows": [
+              [
+                830,
+                809,
+                323
+              ]
+            ]
+          },
+          "tweaks": [
+            "Subtract `shipped` from `all_orders` in your head. That is how many orders have not shipped yet."
+          ]
+        },
+        {
+          "type": "predict",
+          "id": "p-shipped",
+          "coach": "A count of a column skips rows where that column is missing.",
+          "ask": "choice",
+          "question": "Orders has 830 rows, and 21 of them have no ShippedDate. What does this return?",
+          "sql": [
+            "SELECT COUNT(ShippedDate) AS shipped",
+            "FROM dbo.Orders;"
+          ],
+          "cell": {
+            "row": 0,
+            "column": "shipped"
+          },
+          "choices": [
+            {
+              "text": "830",
+              "correct": false,
+              "value": 830,
+              "why": "That would be COUNT(*). COUNT(ShippedDate) leaves out the empty cells."
+            },
+            {
+              "text": "809",
+              "correct": true,
+              "value": 809
+            },
+            {
+              "text": "21",
+              "correct": false,
+              "value": 21,
+              "why": "That is how many are missing. COUNT counts the cells that are filled in."
+            }
+          ],
+          "explain": "809: the 830 orders minus the 21 with no ShippedDate.",
+          "concepts": [
+            "aggregate",
+            "nulls"
+          ],
+          "difficulty": 1,
+          "warmup": true
+        },
+        {
+          "type": "idea",
+          "title": "COUNT(DISTINCT column) counts each value once"
+        },
+        {
+          "type": "text",
+          "md": "Most orders go to the same few countries. Put `DISTINCT` inside the brackets and every repeat is counted only the first time."
+        },
+        {
+          "type": "text",
+          "md": "**Why you need it:** 830 orders does not mean 830 customers. \"How many **different** customers bought something?\" is a fairer way to measure a shop."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-distinct",
+          "caption": "Count each country once",
+          "sql": [
+            "SELECT COUNT(ShipCountry) AS orders,",
+            "       COUNT(DISTINCT ShipCountry) AS countries",
+            "FROM dbo.Orders;"
+          ],
+          "highlight": [
+            "DISTINCT"
+          ],
+          "expected": {
+            "rowCount": 1,
+            "firstRows": [
+              [
+                830,
+                21
+              ]
+            ]
+          },
+          "tweaks": [
+            "Change `ShipCountry` to `ShipCity` in both places. How many different cities?"
+          ]
+        },
+        {
+          "type": "predict",
+          "id": "s-distinct",
+          "ask": "choice",
+          "question": "Three orders are picked. What does `countries` show?",
+          "sql": [
+            "SELECT COUNT(DISTINCT ShipCountry) AS countries",
+            "FROM dbo.Orders",
+            "WHERE OrderID IN (10248, 10250, 10251);"
+          ],
+          "choices": [
+            {
+              "text": "3, one for each order",
+              "correct": false,
+              "why": "That is COUNT(ShipCountry). France is there twice, and DISTINCT counts it once."
+            },
+            {
+              "text": "1, only Brazil is there once",
+              "correct": false,
+              "why": "DISTINCT does not throw repeated values away. It counts each of them one time."
+            },
+            {
+              "text": "2, France and Brazil",
+              "correct": true
+            }
+          ],
+          "expected": {
+            "rowCount": 1,
+            "rows": [
+              [
+                2
+              ]
+            ]
+          },
+          "explain": "France once, Brazil once.",
+          "concepts": [
+            "aggregate"
+          ],
+          "table": {
+            "caption": "The three orders",
+            "columns": [
+              "OrderID",
+              "ShipCountry"
+            ],
+            "rows": [
+              [
+                10248,
+                "France"
+              ],
+              [
+                10250,
+                "Brazil"
+              ],
+              [
+                10251,
+                "France"
+              ]
+            ]
+          }
+        },
+        {
+          "type": "idea",
+          "title": "How many are missing?"
+        },
+        {
+          "type": "text",
+          "md": "There is no function for \"count the blanks\". But you have everything you need: take the filled-in ones away from all of them."
+        },
+        {
+          "type": "text",
+          "md": "**Why you need it:** gaps are work for somebody. Orders still waiting to ship, or customers with no email address."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-missing",
+          "caption": "Orders that have not shipped",
+          "sql": [
+            "SELECT COUNT(*) AS all_orders,",
+            "       COUNT(ShippedDate) AS shipped,",
+            "       COUNT(*) - COUNT(ShippedDate) AS waiting",
+            "FROM dbo.Orders;"
+          ],
+          "highlight": [
+            "COUNT(*) - COUNT(ShippedDate)"
+          ],
+          "expected": {
+            "rowCount": 1,
+            "firstRows": [
+              [
+                830,
+                809,
+                21
+              ]
+            ]
+          }
+        },
+        {
+          "type": "predict",
+          "id": "s-missing",
+          "ask": "choice",
+          "question": "Germany has 11 customers, and 8 of them have a Fax. What does `no_fax` show?",
+          "sql": [
+            "SELECT COUNT(*) - COUNT(Fax) AS no_fax",
+            "FROM dbo.Customers",
+            "WHERE Country = 'Germany';"
+          ],
+          "choices": [
+            {
+              "text": "8, the customers with a fax",
+              "correct": false,
+              "why": "That is COUNT(Fax) alone."
+            },
+            {
+              "text": "3, the customers without one",
+              "correct": true
+            },
+            {
+              "text": "NULL, because some are missing",
+              "correct": false,
+              "why": "COUNT never gives NULL. It skips the blanks and counts the rest."
+            }
+          ],
+          "expected": {
+            "rowCount": 1,
+            "rows": [
+              [
+                3
+              ]
+            ]
+          },
+          "explain": "All of them, less the ones that have a fax.",
+          "concepts": [
+            "aggregate",
+            "nulls"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "mistake",
+          "title": "The others skip blanks too",
+          "md": "`SUM`, `AVG`, `MIN` and `MAX` also leave NULLs out. An average over 5 rows with 2 blanks divides by 3, not 5. If a blank should count as 0, say so first with `ISNULL(x, 0)`."
+        }
+      ]
+    },
+    {
+      "kind": "try",
+      "title": "Finish one, then write",
+      "minutes": 3,
+      "blocks": [
+        {
+          "type": "fill",
+          "id": "f-distinct",
+          "coach": "Several orders go to the same city. Should each city be counted more than once?",
+          "prompt": "How many different cities in Germany were orders shipped to? Fill in the missing word.",
+          "scaffold": [
+            "SELECT COUNT([[word]] ShipCity) AS cities",
+            "FROM dbo.Orders",
+            "WHERE ShipCountry = 'Germany';"
+          ],
+          "blanks": [
+            {
+              "name": "word",
+              "answer": "DISTINCT",
+              "placeholder": "word",
+              "size": "word",
+              "hint": "It lists each value once."
+            }
+          ],
+          "solution": [
+            "SELECT COUNT(DISTINCT ShipCity) AS cities",
+            "FROM dbo.Orders",
+            "WHERE ShipCountry = 'Germany';"
+          ],
+          "expected": {
+            "rowCount": 1,
+            "firstRows": [
+              [
+                11
+              ]
+            ]
+          },
+          "explain": "122 orders went to Germany, to 11 different cities.",
+          "concepts": [
+            "aggregate"
+          ],
+          "difficulty": 1
+        },
+        {
+          "type": "write",
+          "id": "w-sellers",
+          "prompt": "The sales manager is planning for Spain. From `dbo.Orders`, for orders shipped there (ShipCountry 'Spain'), return `orders` (how many) and `employees` (how many different EmployeeIDs took them). One row.",
+          "example": "Products, and how many different suppliers they come from:\n\n`SELECT COUNT(*) AS products, COUNT(DISTINCT SupplierID) AS suppliers FROM dbo.Products;`",
+          "solution": [
+            "SELECT COUNT(*) AS orders,",
+            "       COUNT(DISTINCT EmployeeID) AS employees",
+            "FROM dbo.Orders",
+            "WHERE ShipCountry = 'Spain';"
+          ],
+          "expected": {
+            "rowCount": 1,
+            "firstRows": [
+              [
+                23,
+                8
+              ]
+            ]
+          },
+          "explain": "23 orders, taken by 8 different people.",
+          "hint": "Two counts in one SELECT. One counts rows, the other counts different values.",
+          "concepts": [
+            "aggregate"
+          ],
+          "difficulty": 1,
+          "warmup": true
+        },
+        {
+          "type": "write",
+          "id": "w-fax",
+          "prompt": "The office wants to know who still needs a fax number. From `dbo.Customers`, return `customers` (everyone), `with_fax` (those with a Fax) and `no_fax` (those without). One row.",
+          "solution": [
+            "SELECT COUNT(*) AS customers,",
+            "       COUNT(Fax) AS with_fax,",
+            "       COUNT(*) - COUNT(Fax) AS no_fax",
+            "FROM dbo.Customers;"
+          ],
+          "expected": {
+            "rowCount": 1,
+            "firstRows": [
+              [
+                91,
+                69,
+                22
+              ]
+            ]
+          },
+          "explain": "69 have one and 22 do not, which makes 91.",
+          "hint": "You already have the first two. The third is one taken away from the other.",
+          "concepts": [
+            "aggregate",
+            "nulls"
+          ],
+          "difficulty": 1
+        }
+      ]
+    },
+    {
+      "kind": "practice",
+      "title": "Practice from a blank editor",
+      "minutes": 3,
+      "blocks": [
+        {
+          "type": "text",
+          "md": "Solve any two. Before you write, ask yourself: rows, filled-in cells, or different values?"
+        },
+        {
+          "type": "practice-ref",
+          "dataset": "northwind",
+          "exerciseIds": [
+            "1.4",
+            "1.3",
+            "6.5"
+          ],
+          "required": 2
+        }
+      ]
+    },
+    {
+      "kind": "remember",
+      "title": "Keep it",
+      "minutes": 1,
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "r-fax",
+          "ask": "choice",
+          "question": "From memory: Customers has 91 rows and 69 of them have a Fax number. What does this return?",
+          "sql": [
+            "SELECT COUNT(Fax) AS with_fax",
+            "FROM dbo.Customers;"
+          ],
+          "cell": {
+            "row": 0,
+            "column": "with_fax"
+          },
+          "choices": [
+            {
+              "text": "69",
+              "correct": true,
+              "value": 69
+            },
+            {
+              "text": "91",
+              "correct": false,
+              "value": 91,
+              "why": "That is COUNT(*). COUNT(Fax) skips the empty cells."
+            },
+            {
+              "text": "22",
+              "correct": false,
+              "value": 22,
+              "why": "That is how many have no fax. COUNT counts the ones that do."
+            }
+          ],
+          "explain": "69. COUNT(column) only counts cells that have a value.",
+          "concepts": [
+            "aggregate",
+            "nulls"
+          ],
+          "difficulty": 1,
+          "warmup": true
+        },
+        {
+          "type": "recap",
+          "points": [
+            "COUNT(*) counts rows.",
+            "COUNT(column) counts the cells with something in them.",
+            "COUNT(DISTINCT column) counts each different value once.",
+            "COUNT(*) - COUNT(column) is how many are missing."
+          ],
+          "cheatsheet": [
+            "SELECT COUNT(*) AS all_rows,",
+            "       COUNT(Fax) AS filled_in,",
+            "       COUNT(DISTINCT City) AS different,",
+            "       COUNT(*) - COUNT(Fax) AS missing",
+            "FROM dbo.Customers;"
+          ],
+          "next": "sum-02-group-by",
+          "sky": "Ask what you are counting, then count it."
+        }
+      ]
+    }
+  ],
+  "review": {
+    "status": "draft",
+    "author": "content-writer B",
+    "notes": "Foundations beginner lesson; all SQL verified with validate.js."
+  }
+}

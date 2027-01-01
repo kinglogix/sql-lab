@@ -9,7 +9,7 @@ def ok(c, m):
     print(('ok   ' if c else 'FAIL ') + m)
     if not c: bad.append(m)
 FULL = {'steps': {k: 'done' for k in ('understand', 'see', 'try', 'practice', 'remember')}, 'tries': {}, 'completedAt': '2026-12-20'}
-NEW = ('tx-01-tidy-text', 'tx-04-join-text'); ALL = [p.stem for p in (ROOT / 'site/learn').glob('*-*.json')]
+NEW = ('tx-01-tidy-text', 'tx-04-join-text', 'sum-01-one-number', 'sum-05-what-count-counts'); ALL = [p.stem for p in (ROOT / 'site/learn').glob('*-*.json')]
 S = {'userName': 'Sam', 'askedName': True, 'level': 'some', 'firstQuery': 'done', 'shelf': 'done', 'homeStarted': True, 'worldAsked': False, 'worldInvite': 'closed', 'learn': {k: FULL for k in ALL if k not in NEW}}
 def page(b, w, h, hsh, **more):
     c = b.new_context(viewport={'width': w, 'height': h}, is_mobile=w < 1000, has_touch=w < 1000, service_workers='block'); g = c.new_page(); g.errs = []; g.on('pageerror', lambda e: g.errs.append(str(e)))
@@ -37,6 +37,8 @@ try:
                 ok(got == ideas, f'{name}: {got}'); ok(g.locator('.tcard').count() == 1, f'{name}: then Try it'); ok(not g.errs, f'{name}: no errors {g.errs[:1]}'); g.context.close()
         g = page(b, 412, 915, '#home', learn={**S['learn'], 'tx-01-tidy-text': FULL}); ok(g.evaluate("(JSON.parse(localStorage['nwlab.learn'])['tx-04-join-text']||{}).completedAt") == '2026-12-20', 'finished the whole lesson before: both halves are finished'); g.context.close()
         g = page(b, 412, 915, '#home'); ok(g.evaluate("!JSON.parse(localStorage['nwlab.learn'])['tx-04-join-text']"), 'had not: the new half is still to do'); g.evaluate("()=>{const a=JSON.parse(localStorage['nwlab.learn']);a['tx-01-tidy-text']=%s;localStorage['nwlab.learn']=JSON.stringify(a)}" % json.dumps(FULL)); g.reload(); g.wait_for_timeout(1500)
-        ok(g.evaluate("!JSON.parse(localStorage['nwlab.learn'])['tx-04-join-text']"), 'finishing the new first half later does not skip the second'); g.context.close(); b.close()
+        ok(g.evaluate("!JSON.parse(localStorage['nwlab.learn'])['tx-04-join-text']"), 'finishing the new first half later does not skip the second'); g.context.close()
+        half = {'steps': {'understand': 'done', 'see': 'done'}, 'tries': {'p-rows': 1}, 'at': 'try', 'tryResume': {'blockId': 'p-shipped', 'drafts': {}}}
+        g = page(b, 933, 656, '#learn-sum-01-one-number', learn={**S['learn'], 'sum-01-one-number': half}); ok(g.locator('.tcard .ask').count() == 1 and not g.errs, f'stopped on a task that moved to the other half: lands on a task {g.errs[:1]}'); g.context.close(); b.close()
 finally: srv.kill()
 print('FAILS', len(bad)); sys.exit(bool(bad))

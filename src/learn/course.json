@@ -30,6 +30,7 @@
   "summarising": {
    "lessons": [
     "sum-01-one-number",
+    "sum-05-what-count-counts",
     "sum-02-group-by",
     "sum-03-groups-and-sorting",
     "sum-04-where-vs-having"

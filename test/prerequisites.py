@@ -9,7 +9,7 @@ from data_start import ROOT, standalone_url
 
 
 EXAMPLES = {
-    'sum-01': ['ex-distinct'],
+    'sum-05': ['ex-distinct'],
     'jn-02': ['ex-orders-per-customer'],
     'cte-04': ['ex-all-positions'],
 }
@@ -23,7 +23,11 @@ def walkthrough(page, url, width):
         expect(page.locator('#learnv')).to_contain_text(lesson['title'])
         steps = page.locator('#lstepper li')
         steps.nth(1).get_by_role('button').click()
-        examples = [b for b in lesson['steps'][1]['blocks'] if b['type'] == 'sql-example']
+        blocks = lesson['steps'][1]['blocks']; starts = [i for i, b in enumerate(blocks) if b['type'] == 'idea']
+        if starts:   # one idea a page: go to the page the example is on, and look at that page only
+            at = next(i for i, b in enumerate(blocks) if b.get('id') == ids[0]); n = sum(i < at for i in starts) - 1
+            page.locator('.ideacard .tpip').nth(n).click(); blocks = blocks[starts[n]:(starts + [len(blocks)])[n + 1]]
+        examples = [b for b in blocks if b['type'] == 'sql-example']
         for eid in ids:
             i = next(i for i, b in enumerate(examples) if b['id'] == eid)
             example = page.locator('#learnv .lex').nth(i)

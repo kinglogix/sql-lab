@@ -34,7 +34,7 @@ const lsrc = b => sqlText(b.sql || b.solution);
 /* ---------- content ---------- */
 async function learnInit(){ try { LRN.index = await fetchJSON('learn/index.json'); } catch (e) { LRN.index = null; } splitLessons(); }
 /* A lesson that was cut in two: whoever had finished the whole one has both halves. Looked at once, the first time this version opens. */
-const LESSON_SPLIT = {'tx-04-join-text':'tx-01-tidy-text'};
+const LESSON_SPLIT = {'tx-04-join-text':'tx-01-tidy-text', 'sum-05-what-count-counts':'sum-01-one-number'};
 function splitLessons(){
   const seen = lsget('splits', []), all = lrecAll(); let n = 0;
   for (const [half, whole] of Object.entries(LESSON_SPLIT)) { if (seen.includes(half)) continue; seen.push(half); n++;
