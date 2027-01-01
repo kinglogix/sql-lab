@@ -32,7 +32,15 @@ const sqlText = s => Array.isArray(s) ? s.join('\n') : String(s || '');
 const lsrc = b => sqlText(b.sql || b.solution);
 
 /* ---------- content ---------- */
-async function learnInit(){ try { LRN.index = await fetchJSON('learn/index.json'); } catch (e) { LRN.index = null; } }
+async function learnInit(){ try { LRN.index = await fetchJSON('learn/index.json'); } catch (e) { LRN.index = null; } splitLessons(); }
+/* A lesson that was cut in two: whoever had finished the whole one has both halves. Looked at once, the first time this version opens. */
+const LESSON_SPLIT = {'tx-04-join-text':'tx-01-tidy-text'};
+function splitLessons(){
+  const seen = lsget('splits', []), all = lrecAll(); let n = 0;
+  for (const [half, whole] of Object.entries(LESSON_SPLIT)) { if (seen.includes(half)) continue; seen.push(half); n++;
+    const w = all[whole]; if (w && w.completedAt && !all[half]) all[half] = {steps:{...w.steps}, tries:{}, completedAt:w.completedAt, startedAt:w.startedAt || w.completedAt, touched:w.touched}; }
+  if (n) { lsset('learn', all); lsset('splits', seen); }
+}
 const topics = () => (LRN.index && LRN.index.topics) || [];
 const topicById = id => topics().find(t => t.id === id);
 /* The question-bank lesson that belongs to lesson number i of a topic: index.json `bankLessons` {lessonId: bankLessonId}, else by position */

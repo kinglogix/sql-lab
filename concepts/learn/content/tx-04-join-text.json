@@ -110,6 +110,11 @@
           "md": "Tables keep facts apart: the city in one column, the region in another. People want to read them together, as **Tsawassen, BC**."
         },
         {
+          "type": "visual",
+          "id": "join-strips",
+          "alt": "Three tins with a drink and a flavor: Tea Mint, Tea Plum, Coffee Dark. CONCAT(Drink, Flavor) gives TeaMint. CONCAT with ', ' between gives Tea, Mint. STRING_AGG grouped by drink gives two lines: Tea has Mint, Plum and Coffee has Dark."
+        },
+        {
           "type": "text",
           "md": "There are two directions. You can join **columns** in one row, or **rows** into one line. You'll meet them one at a time."
         }

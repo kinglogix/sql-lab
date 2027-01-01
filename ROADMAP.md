@@ -1,5 +1,7 @@
 # SQL Lab roadmap
 
+**A calmer pace for crowded lessons (live 2026-12-31).** Tidy up text taught six tools at once; it is now two lessons, each one idea a page with a quick question. Rule in `concepts/learn/LESSON_FORMAT.md` under Pace. Next candidates: Summarizing 1, Take text apart, Parts of a date, Month by month, after two or three people new to SQL have tried this one.
+
 **Clearer practice questions, and NULLIF explained (live 2026-12-31).** 146 questions whose rules were packed into one long sentence now read: why, what to return, then one line per rule. Same rows, same answers. Transforming 2 says what NULLIF does and why, with its own small example. Writing rule in `concepts/learn/LESSON_FORMAT.md`.
 
 **Predict questions, second pass (live 2026-12-31).** Nine more that came down to dividing, subtracting or counting now test the lesson's idea (NULLIF with a real 0 in the data, DATEDIFF's traps, totals given instead of added up).

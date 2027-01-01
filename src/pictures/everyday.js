@@ -20,7 +20,7 @@ function note(el, m, t) { el.textContent = t; m.from(el, { opacity: 0 }, 350); }
 var INK = 'stroke="#4a2f2a" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"';
 
 /* the SQL box: n slots. show(m, [[sql, words, lit]]) rewrites it; a line that changed or is working is lit */
-var WORDS = /\b(SELECT|FROM|WHERE|BETWEEN|AND|GROUP BY|ORDER BY|AS|COUNT|MONTH|YEAR|DATEFROMPARTS|DATEADD|EOMONTH|TRIM|REPLACE|LEFT|SUBSTRING|CHARINDEX|LEN|TRY_CAST|CAST|INT|date|month|day)\b/;
+var WORDS = /\b(SELECT|FROM|WHERE|BETWEEN|AND|GROUP BY|ORDER BY|AS|COUNT|MONTH|YEAR|DATEFROMPARTS|DATEADD|EOMONTH|TRIM|REPLACE|CONCAT|STRING_AGG|WITHIN GROUP|LEFT|SUBSTRING|CHARINDEX|LEN|TRY_CAST|CAST|INT|date|month|day)\b/;
 function mark(code, sql) {
   code.textContent = '';
   sql.split(new RegExp(WORDS.source, 'g')).forEach(function (bit, i) {
@@ -267,6 +267,46 @@ V.add('messy-labels', {
   }
 });
 
+/* ---------- labels for three tins: columns join across a row, then rows join into one line ---------- */
+var PAIRS = [['Tea', 'Mint'], ['Tea', 'Plum'], ['Coffee', 'Dark']];
+V.add('join-strips', {
+  d: {}, gap: 3200, follow: true,
+  b: function (S, P, m) {
+    var Q = codeBox(S, 5);
+    var wrap = box('ev-strips', S);
+    var T = PAIRS.map(function (p) {
+      var r = box('ev-strip', wrap);
+      var a = txt('ev-cut', r, p[0]), b = txt('ev-cut ev-two', r, p[1]), to = txt('ev-to sqv-off', r, '→'), out = txt('ev-cut ev-joined sqv-off', r, '');
+      return { p: p, el: r, a: a, b: b, to: to, out: out };
+    });
+    var key = say(S, 'Two columns: Drink and Flavor');
+    Q.show(m, [['SELECT Drink, Flavor', ''], ['FROM Tins;', '']]);
+    T.forEach(function (t) { ans(t.el, t.p); });
+    function join(make, dl) { T.forEach(function (t, i) { var v = make(t.p); t.out.textContent = v; off(t.to, false); off(t.out, false); m.from(t.out, { opacity: 0, transform: 'translateX(-30px)' }, 450, dl + i * 250); unans(t.el); ans(t.el, [v]); }); }
+    return { s: 'Start: three tins. The drink is in one column and the flavor in another', ph: [
+      ['CONCAT puts the two columns next to each other. It adds nothing, so the words touch', function () {
+        Q.show(m, [['SELECT CONCAT(Drink, Flavor) AS Label', 'side by side', 1], ['FROM Tins;', '']]);
+        join(function (p) { return p[0] + p[1]; }, 200); note(key, m, 'One row in, one label out');
+        return 1700;
+      }],
+      ['So you write the comma and the space yourself, as a piece of its own', function () {
+        Q.show(m, [['SELECT CONCAT(Drink, \', \', Flavor) AS Label', 'your own gap', 1], ['FROM Tins;', '']]);
+        join(function (p) { return p[0] + ', ' + p[1]; }, 200); note(key, m, 'Still three rows');
+        return 1700;
+      }],
+      ['STRING_AGG goes the other way: it joins rows. Both teas end up on one line', function () {
+        Q.show(m, [['SELECT Drink,', ''], ['  STRING_AGG(Flavor, \', \')', 'rows to a line', 1], ['  WITHIN GROUP (ORDER BY Flavor) AS Flavors', ''], ['FROM Tins', ''], ['GROUP BY Drink;', 'one per drink', 1]]);
+        T.forEach(function (t) { unans(t.el); off(t.b, false); });
+        gone(T[1].el); [[T[0], 'Mint, Plum'], [T[2], 'Dark']].forEach(function (x, i) {
+          gone(x[0].b); x[0].out.textContent = x[1]; x[0].out.classList.add('ev-two'); m.from(x[0].out, { opacity: 0, transform: 'translateY(26px)' }, 600, 200 + i * 300); ans(x[0].el, [x[0].p[0], x[1]]);
+        });
+        note(key, m, 'Three rows became two');
+        return 1900;
+      }]
+    ] };
+  }
+});
+
 /* ---------- two paper tags, one character to a box: find the dash, cut there ---------- */
 var CODES = ['TEA-250', 'COFFEE-1000'];
 V.add('label-parts', {
@@ -416,7 +456,7 @@ V.add('kitchen-scale', {
 });
 
 /* ---------- styles ---------- */
-var IDS = ['month-drawer', 'calendar-pages', 'messy-labels', 'label-parts', 'kitchen-scale'];
+var IDS = ['month-drawer', 'calendar-pages', 'messy-labels', 'label-parts', 'join-strips', 'kitchen-scale'];
 var F = '.sqv:is(' + IDS.map(function (i) { return '[data-sqv=' + i + ']'; }).join(',') + ')';
 var mo = 'var(--sqv-mo)', sa = 'var(--sqv-sa)', ink = 'var(--sqv-ink)', fg = 'var(--sqv-fg)', mu = 'var(--sqv-mu)', card = 'var(--sqv-card)', ac = 'var(--sqv-ac)';
 var kw = 'var(--kw,#2b6670)', pink = 'var(--pinktext,var(--sqv-ac))', lit = 'var(--sqs-lit)';
@@ -427,7 +467,7 @@ K.css('\n' + [
   F + ' .sqv-sb{display:inline-flex;align-items:center;justify-content:center;line-height:1.2;padding:8px 13px;min-height:36px}',
   '.ev-sql .sqs-ln{border-radius:6px;padding:0 5px;border-left:3px solid transparent;column-gap:6px}.sqv .ev-sql .sqs-ln.ev-lit{background:color-mix(in srgb,' + ac + ' 15%,transparent);border-left-color:' + ac + '}',
   '.sqv .ev-say{margin:10px auto 2px;text-align:center;font:600 13px/1.4 ' + sa + ';color:' + fg + '}',
-  '.ev-drawer,.ev-loose,.ev-pages,.ev-cal,.ev-shelf,.ev-tags,.ev-kitchen,.ev-err{max-width:440px;margin-left:auto;margin-right:auto}',
+  '.ev-drawer,.ev-loose,.ev-pages,.ev-cal,.ev-shelf,.ev-tags,.ev-strips,.ev-kitchen,.ev-err{max-width:440px;margin-left:auto;margin-right:auto}',
   /* the drawer */
   '.ev-drawer{margin-top:10px;padding:0 8px 8px;border:2px solid ' + ink + ';border-radius:8px 8px 14px 14px;background:var(--ev-wood)}',
   '.ev-front{display:flex;justify-content:center;align-items:center;gap:14px;padding:2px 0}.ev-knob{width:11px;height:11px;border-radius:50%;border:1.6px solid ' + ink + ';background:' + card + '}',
@@ -461,6 +501,9 @@ K.css('\n' + [
   '.ev-label{margin-top:-30px;position:relative;padding:1px 3px;border:1.4px solid ' + ink + ';border-radius:3px;background:' + card + ';font:700 12px/17px ' + mo + ';color:' + fg + ';white-space:pre;letter-spacing:-.03em}',
   '.ev-sp,.ev-dash{display:inline-block;border-radius:3px;background:color-mix(in srgb,' + pink + ' 24%,' + card + ');color:' + fg + '}',
   '.ev-tin .ev-was{display:block;height:18px;margin-top:11px;font:12px/18px ' + mo + ';color:' + mu + ';white-space:pre;letter-spacing:-.05em;text-decoration:line-through}',
+  /* strips */
+  '.ev-strips{display:flex;flex-direction:column;gap:8px;margin-top:10px;min-height:118px}',
+  '.ev-strip{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;min-height:34px}.ev-strip .ev-cut{white-space:nowrap}.ev-to{color:' + mu + ';font:700 15px/1 ' + sa + '}.ev-joined{border-width:2px}',
   /* tags */
   '.ev-tags{display:flex;flex-direction:column;gap:8px;margin-top:10px}',
   '.ev-tag{position:relative;padding:5px 5px 6px 18px;border:1.8px solid ' + ink + ';border-radius:16px 8px 8px 16px;background:' + card + '}',
