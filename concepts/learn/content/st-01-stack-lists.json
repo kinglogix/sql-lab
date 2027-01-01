@@ -254,7 +254,7 @@
           "seeIt": "ex-all",
           "coach": "What should both halves share, and what differs between them?",
           "example": "Staff and customers in Seattle, labeled:\n\n```sql\nSELECT 'Staff' AS Source, LastName\nFROM dbo.Employees\nWHERE City = 'Seattle'\nUNION ALL\nSELECT 'Customer', CompanyName\nFROM dbo.Customers\nWHERE City = 'Seattle';\n```",
-          "prompt": "Change from See it: Country 'Germany', not 'Spain'. From `dbo.Customers` and `dbo.Suppliers`, return `Source` ('Customer' or 'Supplier'), `CompanyName`, `City`. Sort by CompanyName.",
+          "prompt": "The German office wants one contact list. Return the customers and suppliers in Germany together: `Source` ('Customer' or 'Supplier'), `CompanyName` and `City`, from `dbo.Customers` and `dbo.Suppliers`. Sort by CompanyName.",
           "review": "Events is inviting every company in Germany. From `dbo.Customers` and `dbo.Suppliers`, for Country 'Germany', return one list with `Source` ('Customer' or 'Supplier'), `CompanyName` and `City`. Sort by CompanyName.",
           "solution": [
             "SELECT 'Customer' AS Source, CompanyName, City",

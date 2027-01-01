@@ -1,5 +1,7 @@
 # SQL Lab roadmap
 
+**Tasks stand on their own (live 2027-01-01).** 54 Try it tasks said "rebuild the one from See it, with one change"; each now says plainly what is wanted. The worked example is an optional "Show an example". `test/see_it_example.py` refuses a task that leans on another page.
+
 **Summarizing 1 is two lessons, one idea a page (live 2026-12-31).** "One number from many rows" (COUNT, SUM, AVG, MIN, MAX, WHERE first) and the new "What exactly are you counting?" (blanks, DISTINCT, how many are missing), with its own picture `three-counts`. Plan for the rest: Foundations first, paged where crowded (AND/OR/IN, patterns and ranges, missing values, WHERE or HAVING, the first joins), a lighter pass elsewhere; then testing with two or three people new to SQL; then later topics.
 
 **Clues that point the right way (live 2026-12-31).** After a wrong row count, totals, HAVING, LEFT JOIN and stacked lists got a clue that led to the wrong answer. Each kind now has its own (`predictNudge`, `test/first_hint.py`). The first Summarizing question is a choice that says why each wrong answer is wrong.

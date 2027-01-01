@@ -302,7 +302,7 @@
           "seeIt": "ex-team",
           "coach": "Which row starts the chain, and how does one level find the next?",
           "example": "Climbing the other way, from King up to the top:\n\n```sql\nWITH chain AS (\n  SELECT LastName, ReportsTo\n  FROM dbo.Employees\n  WHERE LastName = 'King'\n  UNION ALL\n  SELECT e.LastName, e.ReportsTo\n  FROM dbo.Employees AS e\n  INNER JOIN chain AS c\n    ON e.EmployeeID = c.ReportsTo\n)\nSELECT LastName\nFROM chain;\n```",
-          "prompt": "Change from See it: start from LastName 'Fuller', not from whoever has no manager. From `dbo.Employees`, return `LastName` and `Lvl` (0 for Fuller) for Fuller and everyone below. Sort by Lvl, then LastName.",
+          "prompt": "Show everyone who works under Fuller, at any level. From `dbo.Employees`, return `LastName` and `Lvl`: Fuller is 0, the people who report to Fuller are 1, and so on. Include Fuller. Sort by Lvl, then LastName.",
           "review": "The new org chart needs Fuller's whole team. From `dbo.Employees`, return `LastName` and `Lvl` for the employee with LastName 'Fuller' and everyone who reports to that person, directly or through others (ReportsTo). `Lvl` is 0 for Fuller, 1 for direct reports, and so on. Sort by Lvl, then LastName.",
           "solution": [
             "WITH team AS (",

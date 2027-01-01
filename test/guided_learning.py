@@ -38,6 +38,11 @@ def walkthrough(page, url, lesson, width):
     card = page.locator('#learnv .tcard')
     if tasks[index].get('coach'):
         expect(card.locator('.task-coach')).to_be_visible()
+    if tasks[index].get('seeIt'):   # one example to open, never two: the lesson's own
+        expect(card.locator('.task-example')).to_have_count(0); link, box = card.locator('.seelink'), card.locator('#seebox')
+        expect(link).to_be_visible(); expect(box).to_be_hidden(); link.click(); expect(box).to_be_visible(); expect(card.locator('.fb')).to_be_hidden()
+        assert page.locator('#learnv').evaluate('el => el.scrollWidth <= el.clientWidth + 1'), lid
+        print('PASS', width, lid, 'example link'); return
     details = card.locator('.task-example')
     summary = details.locator('summary')
     body = details.locator('.lmd')

@@ -321,7 +321,7 @@
           "type": "write",
           "id": "f-none",
           "seeIt": "ex-no-discontinued",
-          "prompt": "The budget team wants the categories without any luxury item. Rebuild the NOT EXISTS query from See it (CategoryID and CategoryName from `dbo.Categories`, sorted by CategoryID), with one change: rule out a category when it has a product with UnitPrice above 100, instead of a discontinued one.",
+          "prompt": "Which categories have no luxury item? From `dbo.Categories`, return `CategoryID` and `CategoryName` for categories with no product priced above 100 (UnitPrice in `dbo.Products`). Use NOT EXISTS. Sort by CategoryID.",
           "review": "The budget team wants the categories without any luxury item. Using NOT EXISTS, return CategoryID and CategoryName from `dbo.Categories` for categories that have no product in `dbo.Products` with UnitPrice above 100. Sort by CategoryID.",
           "solution": [
             "SELECT c.CategoryID, c.CategoryName",

@@ -1,5 +1,5 @@
 """A task that rebuilds a See it example opens it in place: read it beside the empty editor, copy it by choice, never pre-filled. With the keyboard up it is one tap away in the typing bar."""
-import json, subprocess, sys, time
+import re, json, subprocess, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
@@ -12,7 +12,8 @@ bad = []
 def ok(c, m, quiet=False):
     if not (c and quiet): print(('ok   ' if c else 'FAIL ') + m)
     if not c: bad.append(m)
-# ---- content: every task that says "See it" names an example of its own lesson
+# ---- content: a task stands on its own (nothing to remember from another page), and may offer an example of its own lesson
+LEANS = re.compile(r'See it|[Rr]ebuild the|one change|change to make|just (completed|sorted)|[Cc]hange from')
 L = {}
 for p in sorted((ROOT / 'site/learn').glob('*.json')):
     d = json.loads(p.read_text())
@@ -20,7 +21,8 @@ for p in sorted((ROOT / 'site/learn').glob('*.json')):
     ex = {b['id']: '\n'.join(b['sql']) if isinstance(b['sql'], list) else b['sql'] for s in d['steps'] if s['kind'] == 'see' for b in s['blocks'] if b['type'] == 'sql-example'}
     T = [b for s in d['steps'] if s['kind'] == 'try' for b in s['blocks'] if b['type'] in ('predict', 'fill', 'write')]
     for i, b in enumerate(T):
-        if b['type'] == 'write' and 'See it' in b['prompt']:
+        if b['type'] != 'predict': ok(not LEANS.search(b['prompt']), f"{d['id']} {b['id']}: stands on its own", True)
+        if b['type'] == 'write' and b.get('seeIt'):
             ok(b.get('seeIt') in ex, f"{d['id']}: names its example", True); L[d['id']] = (i, b['id'], ex.get(b.get('seeIt')))
 ok(len(L) >= 50, f'{len(L)} tasks lead to an example')
 FULL = {'steps': {k: 'done' for k in ('understand', 'see', 'try', 'practice', 'remember')}, 'tries': {}, 'completedAt': '2026-12-20'}
@@ -41,8 +43,8 @@ def shot(g, n):
     if OUT: g.screenshot(path=f'{OUT}/peek-{n}.png')
 def run(b, name, w, h, kb=None, touch=True, lid='flt-01-where-basics'):
     print('--', name, lid); c, g = start(b, w, h, lid, touch); sql = L[lid][2]
-    link, box = g.locator('.ask .seelink'), g.locator('#seebox')
-    ok(link.inner_text() == 'See it' and not box.is_visible() and link.get_attribute('aria-expanded') == 'false', 'folded until asked for')
+    link, box = g.locator('.seelink'), g.locator('#seebox')
+    ok(link.inner_text() == 'Show an example' and not box.is_visible() and link.get_attribute('aria-expanded') == 'false', 'folded until asked for')
     link.click(); g.wait_for_timeout(300)
     ok(box.is_visible() and box.locator('pre').inner_text().strip() == sql, 'it opens in the task, the right example')
     ok(g.evaluate("document.querySelector('.reader').dataset.step") == 'try' and g.evaluate(CM + '.getValue()') == '', 'still on the task, and the editor stays empty')
@@ -74,10 +76,10 @@ def run(b, name, w, h, kb=None, touch=True, lid='flt-01-where-basics'):
 def every(b):
     print('-- every lesson'); c = None
     for lid, (i, _, sql) in L.items():
-        c, g = start(b, 360, 740, lid); g.locator('.ask .seelink').click(); g.wait_for_timeout(100)
+        c, g = start(b, 360, 740, lid); g.locator('.seelink').click(); g.wait_for_timeout(100)
         ok(g.locator('#seebox pre').inner_text().strip() == sql.strip() and g.evaluate("document.documentElement.scrollWidth<=innerWidth") and not g.errs, f'{lid}: opens its example at 360 px', True); c.close()
 def refused(b):
-    c, g = start(b, 412, 915, 'flt-01-where-basics', refuse=True); g.locator('.ask .seelink').click(); g.locator('#seebox .copyb').click(); g.wait_for_timeout(200)
+    c, g = start(b, 412, 915, 'flt-01-where-basics', refuse=True); g.locator('.seelink').click(); g.locator('#seebox .copyb').click(); g.wait_for_timeout(200)
     ok(g.locator('#seebox .copyb').inner_text() == 'Selected' and g.evaluate('getSelection().toString()').strip() == L['flt-01-where-basics'][2], 'copying refused: the query is selected instead'); c.close()
 try:
     with sync_playwright() as p:

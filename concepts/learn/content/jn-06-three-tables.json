@@ -249,7 +249,7 @@
           "seeIt": "ex-three",
           "coach": "Which table knows the customer? Start there and follow the labels.",
           "example": "Three tables, one link at a time:\n\n```sql\nSELECT p.ProductName,\n       c.CategoryName,\n       s.CompanyName\nFROM dbo.Products AS p\nINNER JOIN dbo.Categories AS c\n  ON c.CategoryID = p.CategoryID\nINNER JOIN dbo.Suppliers AS s\n  ON s.SupplierID = p.SupplierID\nWHERE s.Country = 'Italy';\n```",
-          "prompt": "Change from See it: CustomerID 'CENTC' instead of 'VINET'. Return `OrderID`, `ProductName`, `Quantity`. Sort by OrderID, then ProductName.",
+          "prompt": "What has customer CENTC bought? Return `OrderID`, `ProductName` and `Quantity`, using `dbo.Orders`, `dbo.[Order Details]` and `dbo.Products`. Sort by OrderID, then ProductName.",
           "review": "A rep is calling a customer and wants everything they have bought. From `dbo.Orders`, `dbo.[Order Details]` and `dbo.Products`, for CustomerID 'CENTC', return `OrderID`, `ProductName` and `Quantity`. Sort by OrderID, then ProductName.",
           "solution": [
             "SELECT o.OrderID,",

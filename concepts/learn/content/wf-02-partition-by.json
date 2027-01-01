@@ -369,7 +369,7 @@
               "uses": "OVER"
             }
           ],
-          "hint": "Same shape as the stock share above. Which column names the group this time?",
+          "hint": "The freight divided by a total for the group. Which column names the group this time?",
           "solution": [
             "SELECT CustomerID,",
             "       OrderID,",

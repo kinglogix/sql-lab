@@ -280,7 +280,7 @@
           "seeIt": "ex-find",
           "coach": "What does one group stand for this time?",
           "example": "Contact titles held by more than ten customers:\n\n```sql\nSELECT ContactTitle,\n       COUNT(*) AS People\nFROM dbo.Customers\nGROUP BY ContactTitle\nHAVING COUNT(*) > 10;\n```",
-          "prompt": "Change from See it: count suppliers per Country, not customers per City. From `dbo.Suppliers`, return `Country` and `Suppliers` for countries with more than one. Sort by Suppliers, largest first, then Country.",
+          "prompt": "Which countries have more than one supplier? From `dbo.Suppliers`, return `Country` and `Suppliers` (how many). Sort by Suppliers, largest first, then Country.",
           "review": "Purchasing wants to know where it has more than one supplier. From `dbo.Suppliers`, return each `Country` with more than one supplier, and `Suppliers` (how many). Sort by Suppliers, largest first, then Country.",
           "solution": [
             "SELECT Country, COUNT(*) AS Suppliers",

@@ -525,7 +525,7 @@
           "type": "write",
           "id": "f-keep",
           "seeIt": "ex-all-positions",
-          "prompt": "The sales team is comparing Norway and Poland. Start with the first step from See it (one row per order with ShipCountry, OrderID and units, from `dbo.Orders` joined to `dbo.[Order Details]`), written as a query of its own. The change to make: take all orders shipped to Norway or Poland. Sort by ShipCountry, then OrderID.",
+          "prompt": "How many units were in each order to Norway or Poland? Join `dbo.Orders` to `dbo.[Order Details]` and return `ShipCountry`, `OrderID` and `units` (the total Quantity), one row for each order. Sort by ShipCountry, then OrderID.",
           "review": "The sales team is comparing Norway and Poland. From `dbo.Orders` joined to `dbo.[Order Details]`, return one row per order with ShipCountry, OrderID and units (its total Quantity), for orders shipped to Norway or Poland. Sort by ShipCountry, then OrderID.",
           "solution": [
             "SELECT o.ShipCountry, o.OrderID, SUM(d.Quantity) AS units",
