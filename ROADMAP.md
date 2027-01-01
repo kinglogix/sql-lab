@@ -1,5 +1,7 @@
 # SQL Lab roadmap
 
+**Clues that point the right way (live 2026-12-31).** After a wrong row count, totals, HAVING, LEFT JOIN and stacked lists got a clue that led to the wrong answer. Each kind now has its own (`predictNudge`, `test/first_hint.py`). The first Summarizing question is a choice that says why each wrong answer is wrong.
+
 **A calmer pace for crowded lessons (live 2026-12-31).** Tidy up text taught six tools at once; it is now two lessons, each one idea a page with a quick question. Rule in `concepts/learn/LESSON_FORMAT.md` under Pace. Next candidates: Summarizing 1, Take text apart, Parts of a date, Month by month, after two or three people new to SQL have tried this one.
 
 **Clearer practice questions, and NULLIF explained (live 2026-12-31).** 146 questions whose rules were packed into one long sentence now read: why, what to return, then one line per rule. Same rows, same answers. Transforming 2 says what NULLIF does and why, with its own small example. Writing rule in `concepts/learn/LESSON_FORMAT.md`.

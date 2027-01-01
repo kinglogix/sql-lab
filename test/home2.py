@@ -86,7 +86,7 @@ async def main():
         check(await txt(pg, '#upEyebrow') == 'Up next · Text', f'new: eyebrow ({await txt(pg, "#upEyebrow")})')
         check(await txt(pg, '#upTitle') == f'Lesson 1: {m0["title"]}', f'new: title ({await txt(pg, "#upTitle")})')
         check(await txt(pg, '#upBtn') == 'Start', 'new: button says Start')
-        check(await pg.locator('#home .hsegs i').count() == len(t['lessonMeta']) == 3, 'new: segmented bar has one segment per lesson')
+        check(await pg.locator('#home .hsegs i').count() == len(t['lessonMeta']) == 4, 'new: segmented bar has one segment per lesson')
         await pg.click('#upBtn'); await pg.wait_for_selector('#learnv .stepper li')
         check(await pg.evaluate('location.hash') == '#learn-' + m0['id'], 'new: Start opens lesson 1')
         await pg.context.close()

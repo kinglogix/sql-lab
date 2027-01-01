@@ -598,9 +598,9 @@
           "expected": {
             "rowCount": 6
           },
-          "coach": "Four kinds of mark: ( ) a space and a hyphen.",
           "example": "Removing dots and spaces from a code:\n\n`SELECT REPLACE(REPLACE('88.60 15', '.', ''), ' ', '');`",
-          "warmup": true
+          "warmup": true,
+          "hint": "Four kinds of mark: ( ) a space and a hyphen."
         }
       ]
     },

@@ -278,21 +278,39 @@
         {
           "type": "predict",
           "id": "p-rows",
-          "coach": "Think of one receipt for the whole pile of orders. A single row can hold several totals.",
-          "ask": "rowcount",
-          "question": "This adds up 830 orders. How many rows does it return?",
+          "coach": "COUNT and SUM read every order first. Then each one writes down a single number.",
+          "ask": "choice",
+          "question": "Orders has 830 rows. You run this query. How many rows are in the result?",
           "sql": [
             "SELECT COUNT(*) AS orders,",
             "       SUM(Freight) AS total_freight",
             "FROM dbo.Orders;"
           ],
-          "answer": 1,
-          "explain": "One row. An aggregate squashes every row into a single answer, however many went in.",
+          "explain": "830 rows went in, and one came out: 830 orders and 64,942.69 in freight, side by side.",
           "concepts": [
             "aggregate"
           ],
           "difficulty": 1,
-          "warmup": true
+          "warmup": true,
+          "choices": [
+            {
+              "text": "830, one for each order",
+              "correct": false,
+              "why": "The orders are counted and added up, not listed. None of them is shown on its own."
+            },
+            {
+              "text": "2, one for each total",
+              "correct": false,
+              "why": "Each total is a column. They sit side by side on the same row."
+            },
+            {
+              "text": "1, with both totals on it",
+              "correct": true
+            }
+          ],
+          "expected": {
+            "rowCount": 1
+          }
         },
         {
           "type": "predict",
@@ -397,7 +415,7 @@
           "type": "write",
           "id": "w-france",
           "example": "Find the lowest and highest prices in a single category by filtering the products first.\n\n`SELECT MIN(UnitPrice) AS cheapest, MAX(UnitPrice) AS highest FROM dbo.Products WHERE CategoryID = 2;`",
-          "prompt": "The shipping lead wants to know the range of charges to France. Find the cheapest and the dearest freight charge on orders shipped there. Use `dbo.Orders` (columns Freight and ShipCountry; country names are text, like 'France'). Return: `min_freight` and `max_freight` (one row).",
+          "prompt": "The shipping lead wants to know the range of charges to France. Find the lowest and the highest freight charge on orders shipped there. Use `dbo.Orders` (columns Freight and ShipCountry; country names are text, like 'France'). Return: `min_freight` and `max_freight` (one row).",
           "solution": [
             "SELECT MIN(Freight) AS min_freight,",
             "       MAX(Freight) AS max_freight",
