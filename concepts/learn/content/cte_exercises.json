@@ -36,7 +36,7 @@
     {
       "lesson": "CT1",
       "id": "CT1.1",
-      "prompt": "For orders placed in the first quarter of 1997, use one CTE to count orders by EmployeeID. Return EmployeeID and order_count for employees with at least 10 orders. Sort by order_count from highest to lowest, then EmployeeID.",
+      "prompt": "Who was busiest in the first quarter of 1997? Use one CTE to count the orders of each employee.\n\nReturn: EmployeeID and order_count, for employees with at least 10 orders placed from January through March 1997. Sort by order_count from highest to lowest, then EmployeeID.",
       "hint": "",
       "check": "4 rows. EmployeeIDs 3, 8, 4, and 1 appear in that order with 19, 19, 18, and 10 orders.",
       "note": "The CTE and the derived table expose the same employee totals to the outer query. Here the difference is where you name the totals.",
@@ -62,7 +62,7 @@
     {
       "lesson": "CT1",
       "id": "CT1.2",
-      "prompt": "For orders shipped to Austria, use one CTE to calculate the number of days from OrderDate to ShippedDate. Return OrderID, OrderDate, ShippedDate, and days_to_ship for orders that took more than 10 days to ship. Leave out unshipped orders. Sort by days_to_ship from longest to shortest, then OrderID.",
+      "prompt": "Which orders to Austria were slow to leave? Use one CTE to work out the days.\n\nReturn: OrderID, OrderDate, ShippedDate and days_to_ship, for orders shipped to Austria that took more than 10 days. Sort by days_to_ship from longest to shortest, then OrderID.\n\n• days_to_ship: days from OrderDate to ShippedDate\n• Leave out unshipped orders.",
       "hint": "",
       "check": "7 rows. Order 10427 took 35 days, the longest. Orders 10353 and 10489 each took 12 days and appear in that order.",
       "note": "Naming the day calculation lets the outer query use that same value in its output, filter, and sort.",
@@ -83,7 +83,7 @@
     {
       "lesson": "CT2",
       "id": "CT2.1",
-      "prompt": "For orders placed in January 1997, use chained CTEs to total net sales per order and then per customer. Net sales are UnitPrice × Quantity × (1 − Discount) summed across order details. Return CustomerID, order_count (orders with details), and net_sales rounded to 2 decimals. Keep customers with more than $2,500 in net sales before rounding. Sort by unrounded customer sales from highest to lowest, then CustomerID.",
+      "prompt": "Which customers spent more than $2,500 in January 1997? Chain two CTEs: net sales per order, then per customer.\n\nReturn: CustomerID, order_count and net_sales, for orders placed in January 1997. Sort by unrounded customer sales from highest to lowest, then CustomerID.\n\n• order_count: the customer's orders that have order lines\n• net_sales: the sum of UnitPrice × Quantity × (1 − Discount), rounded to 2 decimals\n\nKeep customers with more than $2,500 before rounding.",
       "hint": "",
       "check": "6 rows. SIMOB leads with 11,188.40 from one order. ERNSH has 8,467.72 from three orders.",
       "note": "The first CTE has one row per order. The second can count those rows to report the number of orders per customer.",
@@ -105,7 +105,7 @@
     {
       "lesson": "CT2",
       "id": "CT2.2",
-      "prompt": "For orders placed in January through March 1997, build a freight report using chained CTEs. Return order_month (the month number), ShipVia, carrier_freight, month_freight, and pct_of_month. Compare the carrier’s freight with the total freight across all carriers in the same month. Calculate the percent from unrounded totals and show NULL if the month’s freight is zero. Round both freight totals to 2 decimals and the percent to 1 decimal. Sort by order_month, then ShipVia.",
+      "prompt": "How was each month's freight split between the carriers? Build it with chained CTEs.\n\nReturn: order_month, ShipVia, carrier_freight, month_freight and pct_of_month, for orders placed in January through March 1997. Sort by order_month, then ShipVia.\n\n• order_month: the month number\n• carrier_freight: that carrier's freight in the month, rounded to 2 decimals\n• month_freight: all carriers' freight in the month, rounded to 2 decimals\n• pct_of_month: the carrier's percent of the month, rounded to 1 decimal\n\nWork out the percent from the unrounded totals, and show NULL if the month's freight is zero.",
       "hint": "",
       "check": "9 rows. January freight totals 2,238.98. Carrier 1 accounts for 1,005.11, or 44.9% of January’s total.",
       "note": "The carrier totals are grouped by month and carrier. Summing just those totals by month gives one benchmark per month to attach to each carrier row.",
@@ -128,7 +128,7 @@
     {
       "lesson": "CT3",
       "id": "CT3.1",
-      "prompt": "For carriers that handled orders in both July and August 1997, return ShipVia, july_freight, august_freight, and freight_change (August minus July). Use one CTE that totals freight by month and carrier, and refer to it twice in the final query. Round the three amounts to 2 decimals after calculating the change. Sort by ShipVia.",
+      "prompt": "How did each carrier's freight change from July to August 1997? Use one CTE that totals freight by month and carrier, and refer to it twice.\n\nReturn: ShipVia, july_freight, august_freight and freight_change, for carriers with orders in both months. Sort by ShipVia.\n\n• july_freight and august_freight: the carrier's total Freight in that month\n• freight_change: August minus July\n\nRound the three amounts to 2 decimals after working out the change.",
       "hint": "",
       "check": "3 rows. Carrier 2 drops from 1,412.22 in July to 626.29 in August, a change of −785.93. Carrier 3 rises by 1,353.81.",
       "note": "Each reference uses the same monthly summary. The month filters decide which row is on the July side and which is on the August side.",
@@ -150,7 +150,7 @@
     {
       "lesson": "CT3",
       "id": "CT3.2",
-      "prompt": "For orders placed in 1997, report countries with at least 3 late shipments. An order counts as late when ShippedDate is after RequiredDate. Return ShipCountry, late_orders, and pct_of_all_late, the country’s share of late shipments across all destinations, rounded to 1 decimal. Use a CTE with one row per country and refer to it twice to get the country counts and the overall benchmark. Sort by late_orders from most to fewest, then ShipCountry.",
+      "prompt": "Which countries get the most late shipments? Use a CTE with one row per country, and refer to it twice.\n\nReturn: ShipCountry, late_orders and pct_of_all_late, for countries with at least 3 late orders placed in 1997. Sort by late_orders from most to fewest, then ShipCountry.\n\n• late_orders: orders whose ShippedDate is after RequiredDate\n• pct_of_all_late: the country's percent of the late orders in every country, rounded to 1 decimal",
       "hint": "",
       "check": "4 rows. Germany, UK, and USA each have 4 late orders at 18.2% apiece. Brazil has 3 late orders at 13.6%. The full count is 22.",
       "note": "Compute the total from all country rows. The display cutoff belongs on the country rows in the final report, so smaller countries still count toward the benchmark.",
@@ -172,7 +172,7 @@
     {
       "lesson": "CT4",
       "id": "CT4.1",
-      "prompt": "For orders to France and Germany placed in October through December 1997, find the two customers with the highest net sales in each ShipCountry. Net sales are UnitPrice × Quantity × (1 − Discount) summed across order details. Build the report using chained CTEs. Rank by unrounded net sales, break ties by CustomerID, and return ShipCountry, CustomerID, net_sales rounded to 2 decimals, and customer_rank (1 is highest). Sort by ShipCountry, then customer_rank.",
+      "prompt": "Who were the two best customers in France, and in Germany, at the end of 1997? Build it with chained CTEs.\n\nReturn: ShipCountry, CustomerID, net_sales and customer_rank, for orders to France and Germany placed in October through December 1997. Sort by ShipCountry, then customer_rank.\n\n• net_sales: the sum of UnitPrice × Quantity × (1 − Discount), rounded to 2 decimals\n• customer_rank: 1 is the highest in that country\n\nRank by unrounded net sales, and break ties by CustomerID. Keep ranks 1 and 2.",
       "hint": "",
       "check": "4 rows. FOLIG leads France at 4,303.00, and QUICK leads Germany at 22,690.58. BONAP and KOENE take second place in their destinations.",
       "note": "One row per destination and customer is the input to the rank. The final filter keeps the top two rows from each destination.",
@@ -195,7 +195,7 @@
     {
       "lesson": "CT4",
       "id": "CT4.2",
-      "prompt": "For orders placed in 1997, find each carrier’s two busiest month ranks based on number of orders. Months with the same count share a rank, and the next distinct count gets the next consecutive rank. Use chained CTEs. Return ShipVia, order_month (the month number), order_count, and month_rank (1 is busiest). Sort by ShipVia, month_rank, then order_month.",
+      "prompt": "Which months kept each carrier busiest in 1997? Use chained CTEs.\n\nReturn: ShipVia, order_month, order_count and month_rank, for orders placed in 1997. Sort by ShipVia, month_rank, then order_month.\n\n• order_month: the month number\n• order_count: the carrier's orders in that month\n• month_rank: 1 is the busiest month for that carrier\n\nKeep ranks 1 and 2. Months with the same count share a rank, and the next count gets the next number, with no gaps.",
       "hint": "",
       "check": "7 rows. Carrier 1 has rank 1 in December with 16 orders. January and September share rank 2 at 14 orders each.",
       "note": "DENSE_RANK gives the same position to months with equal counts and keeps the ranks consecutive. More than two months can qualify for a carrier.",

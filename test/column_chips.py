@@ -16,7 +16,7 @@ S = {'userName': 'Sam', 'askedName': True, 'level': 'some', 'firstQuery': 'done'
 def page(b, w, h, hsh, touch=True, ds=None):
     c = b.new_context(viewport={'width': w, 'height': h}, is_mobile=touch, has_touch=touch, service_workers='block'); g = c.new_page(); g.errs = []; g.on('pageerror', lambda e: g.errs.append(str(e)))
     g.route('**/index.html*', lambda r: r.fulfill(content_type='text/html', body=HTML)); s = dict(S, **({'dataset': ds, 'ds': ds} if ds else {}))
-    g.goto(U); g.evaluate("s=>{for(const k in s)localStorage.setItem('nwlab.'+k,JSON.stringify(s[k]))}", s); g.goto('about:blank'); g.goto(U + hsh); return g
+    g.goto(f'http://localhost:{PORT}/datasets.json'); g.evaluate("s=>{for(const k in s)localStorage.setItem('nwlab.'+k,JSON.stringify(s[k]))}", s); g.goto('about:blank'); g.goto(U + hsh); return g
 def ev(g, js, a=None): return g.evaluate('([js,a]) => window.__t("(" + js + ")")(a)', [js, a])
 chips = lambda g, s: g.locator(s + ' .rcol:visible').all_inner_texts()
 def shot(g, n):

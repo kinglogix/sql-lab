@@ -3526,8 +3526,9 @@ function quietFields(node, cols, ds){
     for (const m of spots.reverse()) { const mid = n.splitText(m.index); mid.splitText(m[0].length); const f = el('button',{class:'rfield',type:'button',tabindex:'-1',title:'Add to your query',text:m[0]}); mid.replaceWith(f); keepEnd(f); }
   }
 }
-/* The comma or full stop after a name stays on its line: a line never starts with one. */
-function keepEnd(b){ const n = b.nextSibling, m = n && n.nodeType === 3 && /^[,.;:)?]+/.exec(n.data); if (!m) return; n.data = n.data.slice(m[0].length); const k = el('span',{class:'keepend'}); b.replaceWith(k); k.append(b, m[0]); }
+/* The comma or full stop after a name stays on its line, and so does an opening bracket before it. */
+function keepEnd(b){ const n = b.nextSibling, p = b.previousSibling, m = n && n.nodeType === 3 && /^[,.;:)?]+/.exec(n.data), o = p && p.nodeType === 3 && /\(+$/.exec(p.data); if (!m && !o) return;
+  if (m) n.data = n.data.slice(m[0].length); if (o) p.data = p.data.slice(0, o.index); const k = el('span',{class:'keepend'}); b.replaceWith(k); k.append(...[o && o[0], b, m && m[0]].filter(Boolean)); }
 function chipReturns(node, cols){
   if (!node || !cols || !cols.length) return false;
   let at = 0; const parts = [], code = [], w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT); let t;

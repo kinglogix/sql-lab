@@ -106,7 +106,11 @@
         },
         {
           "type": "text",
-          "md": "On a real SQL Server, dividing by zero makes the whole query **fail**, so wrap the divisor: `NULLIF(y, 0)`."
+          "md": "`ISNULL` and `NULLIF` are opposites:\n\n- `ISNULL(Price, 0)` turns **NULL into 0**. It fills a gap.\n- `NULLIF(Tables, 0)` turns **0 into NULL**. Any other number stays as it is."
+        },
+        {
+          "type": "text",
+          "md": "Why make a NULL on purpose? Dividing by 0 is an error, and it stops the **whole** query. Dividing by NULL only gives NULL. So one row shows a blank, and every other row still gets its answer: `Teas / NULLIF(Tables, 0)`."
         },
         {
           "type": "callout",
@@ -200,7 +204,35 @@
         },
         {
           "type": "text",
-          "md": "Now a ratio from the Products table. Gorgonzola Telino has 70 on order and none in stock."
+          "md": "`NULLIF` compares two values. If they are the same you get NULL, otherwise you get the first one."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-nullif",
+          "caption": "NULLIF only changes the match",
+          "sql": [
+            "SELECT NULLIF(4, 0) AS four,",
+            "       NULLIF(0, 0) AS zero;"
+          ],
+          "highlight": [
+            "NULLIF(0, 0)"
+          ],
+          "expected": {
+            "rowCount": 1,
+            "firstRows": [
+              [
+                4,
+                null
+              ]
+            ]
+          },
+          "tweaks": [
+            "Change NULLIF(4, 0) to NULLIF(4, 4). What shows now?"
+          ]
+        },
+        {
+          "type": "text",
+          "md": "Now a ratio from the Products table. Gorgonzola Telino has 70 on order and none in stock, so its division would be 70 / 0. `NULLIF` turns that 0 into NULL first."
         },
         {
           "type": "sql-example",
@@ -570,8 +602,8 @@
         {
           "type": "recap",
           "points": [
-            "Math with NULL gives NULL. `ISNULL(x, 0)` swaps a NULL for a value you pick.",
-            "Dividing by zero fails on SQL Server. `x / NULLIF(y, 0)` gives NULL instead.",
+            "Math with NULL gives NULL. `ISNULL(x, 0)` turns a NULL into 0, or any value you pick.",
+            "`NULLIF(y, 0)` turns a 0 into NULL. Use it under a division: `x / NULLIF(y, 0)` gives NULL instead of an error.",
             "Add `* 1.0` so the division keeps its decimals."
           ],
           "cheatsheet": [

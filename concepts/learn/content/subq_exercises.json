@@ -56,7 +56,7 @@
     {
       "lesson": "SQ1",
       "id": "SQ1.2",
-      "prompt": "Find USA-bound orders placed in October 1997 whose Freight is greater than the average Freight of all orders placed in October 1997, across every destination. Use a scalar subquery in WHERE and compare against the unrounded average. Return OrderID, ShipCountry, and Freight. Sort by Freight from highest to lowest, then OrderID.",
+      "prompt": "Which USA orders cost more to ship than usual in October 1997? Use a scalar subquery in WHERE.\n\nReturn: OrderID, ShipCountry and Freight. Sort by Freight from highest to lowest, then OrderID.\n\n• Show only USA-bound orders placed in October 1997.\n• Keep those whose Freight is greater than the average.\n• The average covers all orders placed in October 1997, to every country, unrounded.",
       "hint": "",
       "check": "3 rows. The orders, from highest freight to lowest, are 10713 (167.05), 10693 (139.34), and 10706 (135.63).",
       "note": "The outer query narrows the list to USA-bound orders. The benchmark covers every destination in the same month.",
@@ -77,7 +77,7 @@
     {
       "lesson": "SQ2",
       "id": "SQ2.1",
-      "prompt": "For products in category 8 (Seafood), return ProductID, ProductName, and units_sold, the total Quantity across all order details for that product. Include only products with sales. Use a derived table that totals units per product before joining Products. Sort by units_sold from highest to lowest, then ProductID.",
+      "prompt": "How many units of each Seafood product have been sold? Use a derived table that totals units per product before joining Products.\n\nReturn: ProductID, ProductName and units_sold, for CategoryID 8. Sort by units_sold from highest to lowest, then ProductID.\n\n• units_sold: the total Quantity across all order lines for that product\n• Include only products with sales.",
       "hint": "",
       "check": "12 rows. Boston Crab Meat has the most units sold (1,103). Jack’s New England Clam Chowder is second with 981.",
       "note": "The derived table gives each sold product one row, so the outer query can attach product names without another GROUP BY.",
@@ -98,7 +98,7 @@
     {
       "lesson": "SQ2",
       "id": "SQ2.2",
-      "prompt": "For orders placed in 1997, return one row per ShipCountry with ShipCountry, total_orders, net_sales, and total_freight. Net sales are the sum of UnitPrice × Quantity × (1 − Discount). Every order contributes its Freight once. Use a derived table to total net sales per order before joining Orders. Include orders with no details if any, treating their sales as zero. Round both totals to 2 decimals and sort by ShipCountry.",
+      "prompt": "Show 1997 sales and freight side by side for each country, without counting any freight twice.\n\nReturn: ShipCountry, total_orders, net_sales and total_freight, one row per ShipCountry, for orders placed in 1997. Round both totals to 2 decimals and sort by ShipCountry.\n\n• net_sales: the sum of UnitPrice × Quantity × (1 − Discount)\n• total_freight: each order's Freight, counted once\n\nUse a derived table to total net sales per order before joining Orders. If an order has no lines, keep it and count its sales as zero.",
       "hint": "",
       "check": "21 rows. Germany has 64 orders, net sales of 117,320.16, and freight of 6,232.55. The USA has 60 orders, net sales of 114,845.26, and freight of 5,819.37.",
       "note": "Freight lives on the order header. A direct join to individual order details repeats that freight for each line.",
@@ -120,7 +120,7 @@
     {
       "lesson": "SQ3",
       "id": "SQ3.1",
-      "prompt": "For products in category 8 (Seafood), return ProductID, ProductName, UnitPrice, and avg_active_price. The benchmark is the average UnitPrice of all active products (Discontinued = 0) across all categories, rounded to 2 decimals. Use a scalar subquery in SELECT. Keep every Seafood product in the output. Sort by ProductID.",
+      "prompt": "Compare each Seafood price with the average price of everything still on sale. Use a scalar subquery in SELECT.\n\nReturn: ProductID, ProductName, UnitPrice and avg_active_price, for every Seafood product (CategoryID 8). Sort by ProductID.\n\n• avg_active_price: the average UnitPrice of all active products (Discontinued = 0) in every category, rounded to 2 decimals",
       "hint": "",
       "check": "12 Seafood products. All rows show 26.73 for avg_active_price. Product 10, Ikura, has UnitPrice 31.00.",
       "note": "The benchmark uses the same set of active products for every row. The outer query still shows discontinued Seafood products.",
@@ -141,7 +141,7 @@
     {
       "lesson": "SQ3",
       "id": "SQ3.2",
-      "prompt": "For each employee, return EmployeeID, LastName, austria_orders, and last_austria_ship_date. Count every order they took that was headed to Austria. Show the latest non-NULL ShippedDate for those orders. Keep employees with no Austria orders, showing zero for the count and NULL for the date. Use scalar subqueries in SELECT. Sort by EmployeeID.",
+      "prompt": "Who handles the Austrian orders? Use scalar subqueries in SELECT.\n\nReturn: EmployeeID, LastName, austria_orders and last_austria_ship_date, for every employee. Sort by EmployeeID.\n\n• austria_orders: how many orders they took with ShipCountry 'Austria', and zero if none\n• last_austria_ship_date: the latest ShippedDate of those orders, and NULL if none",
       "hint": "",
       "check": "9 rows. Davolio has 5 Austria orders and a latest ship date of 1998-04-01. Buchanan has 0 orders and a NULL date.",
       "note": "COUNT returns zero for an empty set. MAX returns NULL when it has no dates to compare.",
@@ -163,7 +163,7 @@
     },
     {
       "id": "J10",
-      "prompt": "The fan-out trap. In one query, return two numbers: FreightAfterJoin, the SUM(o.Freight) after joining Orders to Order Details (LEFT JOIN), and FreightCorrect, the SUM(Freight) from Orders alone. Return: FreightAfterJoin, FreightCorrect (one row). Which is right?",
+      "prompt": "The fan-out trap. In one query, add up the freight in two ways.\n\nReturn: FreightAfterJoin, FreightCorrect (one row).\n\n• FreightAfterJoin: SUM(o.Freight) after joining Orders to Order Details (LEFT JOIN)\n• FreightCorrect: SUM(Freight) from Orders alone\n\nWhich is right?",
       "hint": "",
       "check": "About $207,306 after the join vs $64,942.69 correct.",
       "note": "Each order appears once per order line after the join, so its freight is repeated and summed several times. Freight belongs to the order: sum it at order grain.",

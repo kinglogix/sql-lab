@@ -1,5 +1,7 @@
 # SQL Lab roadmap
 
+**Clearer practice questions, and NULLIF explained (live 2026-12-31).** 146 questions whose rules were packed into one long sentence now read: why, what to return, then one line per rule. Same rows, same answers. Transforming 2 says what NULLIF does and why, with its own small example. Writing rule in `concepts/learn/LESSON_FORMAT.md`.
+
 **Predict questions, second pass (live 2026-12-31).** Nine more that came down to dividing, subtracting or counting now test the lesson's idea (NULLIF with a real 0 in the data, DATEDIFF's traps, totals given instead of added up).
 
 **Look back at an earlier question (live 2026-12-31).** Where a question builds on another ("Building on 4.1"), the number opens that question and the learner's own query for it, in place, also while typing. Never the solution; not solved yet or a from-memory warm-up: the question only. On an open fold the question's outline no longer scrolls with the words, and no line starts with a comma. `lookBack` in `src/app.html`, `test/look_back.py`.

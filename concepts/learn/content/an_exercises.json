@@ -36,7 +36,7 @@
     {
       "lesson": "AN1",
       "id": "AN1.1",
-      "prompt": "The sales director wants to invite the top quarter of 1997 buyers to a tasting.\n\nReturn: CustomerID and Spend (UnitPrice x Quantity x (1 - Discount) over 1997 orders, rounded to 2 decimals), for the customers in the first of four equal groups by Spend, highest first (ties by CustomerID). Only customers with a 1997 order are ranked. Use dbo.Orders and dbo.[Order Details]. Sort by Spend, highest first.",
+      "prompt": "The sales director wants to invite the top quarter of 1997 buyers to a tasting.\n\nReturn: CustomerID and Spend, for the customers in the top quarter. Sort by Spend, highest first.\n\n• Spend: UnitPrice x Quantity x (1 - Discount), added up over the customer's 1997 orders and rounded to 2 decimals\n• The top quarter: cut the customers into four equal groups by Spend, highest first (ties by CustomerID), and keep the first group.\n\nOnly customers with a 1997 order are ranked. Use dbo.Orders and dbo.[Order Details].",
       "hint": "Get one total per customer before you cut the list into groups.",
       "check": "22 customers.",
       "note": "NTILE runs over one row per customer.",
@@ -58,7 +58,7 @@
     {
       "lesson": "AN1",
       "id": "AN1.2",
-      "prompt": "A pricing analyst says averages are pulled up by a few dear products and wants the middle price instead.\n\nReturn: CategoryID and MedianPrice (the middle UnitPrice, or the average of the two middle ones), from dbo.Products, for CategoryID 1, 4 and 8. Sort by CategoryID.",
+      "prompt": "A pricing analyst says averages are pulled up by a few expensive products and wants the middle price instead.\n\nReturn: CategoryID and MedianPrice, from dbo.Products, for CategoryID 1, 4 and 8. Sort by CategoryID.\n\n• MedianPrice: the middle UnitPrice, or the average of the two middle ones",
       "hint": "The middle depends on how many products each category has.",
       "check": "3 categories.",
       "note": "Number and count inside each category, then average the middle rows.",
@@ -79,7 +79,7 @@
     {
       "lesson": "AN1",
       "id": "AN1.3",
-      "prompt": "The account manager for ERNSH wants to see how unusual each 1997 freight charge was among that customer's own orders.\n\nReturn: OrderID, Freight and PctRank (PERCENT_RANK of Freight, lowest is 0, rounded to 2 decimals), from dbo.Orders, for CustomerID 'ERNSH' and OrderDate in 1997. Sort by Freight, then OrderID.",
+      "prompt": "The account manager for ERNSH wants to see how unusual each 1997 freight charge was among that customer's own orders.\n\nReturn: OrderID, Freight and PctRank, from dbo.Orders, for CustomerID 'ERNSH' and OrderDate in 1997. Sort by Freight, then OrderID.\n\n• PctRank: the PERCENT_RANK of Freight, where the lowest is 0, rounded to 2 decimals",
       "hint": "Only this customer's 1997 orders should be in the comparison.",
       "check": "15 orders; the smallest has 0 and the largest 1.",
       "note": "The filter comes first, so the rank is among these orders only.",
@@ -100,7 +100,7 @@
     {
       "lesson": "AN2",
       "id": "AN2.1",
-      "prompt": "A sales manager is looking at how steadily people have been working since April 1998.\n\nReturn: EmployeeID and LongestRun (the most calendar days in a row with at least one order), from dbo.Orders, for OrderDate on or after '1998-04-01'. Sort by EmployeeID.",
+      "prompt": "A sales manager is looking at how steadily people have been working since April 1998.\n\nReturn: EmployeeID and LongestRun, from dbo.Orders, for OrderDate on or after '1998-04-01'. Sort by EmployeeID.\n\n• LongestRun: the most calendar days in a row with at least one order",
       "hint": "Each employee has their own runs. Find the runs first, then pick the longest.",
       "check": "9 employees.",
       "note": "Partition the numbering by employee, group into runs, then take the MAX.",
@@ -122,7 +122,7 @@
     {
       "lesson": "AN2",
       "id": "AN2.2",
-      "prompt": "The dock lead wants the stretches in April 1998 when something shipped two or more days running.\n\nReturn: FirstDay, LastDay and Days, one row for each run of at least 2 calendar days with an order shipped (ShippedDate), in dbo.Orders. Sort by FirstDay.",
+      "prompt": "The dock lead wants the stretches in April 1998 when something shipped two or more days running.\n\nReturn: FirstDay, LastDay and Days, one row for each stretch, from dbo.Orders. Sort by FirstDay.\n\n• A stretch is at least 2 calendar days in a row, each with a ShippedDate in April 1998.\n• Days: how many days it lasted",
       "hint": "Many orders can leave on one day. What should one row be before you look for runs?",
       "check": "Each row is a run of two days or more.",
       "note": "Distinct days, number them, group, then keep runs of 2 or more.",
@@ -144,7 +144,7 @@
     {
       "lesson": "AN2",
       "id": "AN2.3",
-      "prompt": "Customer service wants to know the longest quiet spell for HUNGO in 1998, and starts with the gap before every order.\n\nReturn: OrderID, OrderDate and DaysSince (days since the previous 1998 order; NULL for the first), from dbo.Orders, for CustomerID 'HUNGO' and OrderDate on or after '1998-01-01'. Sort by OrderDate, then OrderID.",
+      "prompt": "Customer service wants to know the longest quiet spell for HUNGO in 1998, and starts with the gap before every order.\n\nReturn: OrderID, OrderDate and DaysSince, from dbo.Orders, for CustomerID 'HUNGO' and OrderDate on or after '1998-01-01'. Sort by OrderDate, then OrderID.\n\n• DaysSince: days since the customer's previous 1998 order, and NULL for the first one",
       "hint": "Each row needs a date from the row before it.",
       "check": "The first row has NULL.",
       "note": "LAG reads the previous date; DATEDIFF measures the gap.",
@@ -164,7 +164,7 @@
     {
       "lesson": "AN3",
       "id": "AN3.1",
-      "prompt": "Marketing wants to know which customers first ordered in 1997 and whether each one returned.\n\nReturn: CustomerID, FirstOrder and CameBack (1 if there is an order on a later date than the first, otherwise 0), from dbo.Orders, for customers whose first order was in 1997. Sort by CustomerID.",
+      "prompt": "Marketing wants to know which customers first ordered in 1997 and whether each one returned.\n\nReturn: CustomerID, FirstOrder and CameBack, from dbo.Orders, for customers whose first order was in 1997. Sort by CustomerID.\n\n• FirstOrder: the date of their first order\n• CameBack: 1 if they have an order on a later date, otherwise 0",
       "hint": "The year test is about each customer's first order, not about every order.",
       "check": "One row per customer who started in 1997.",
       "note": "HAVING on MIN tests the first order.",
@@ -186,7 +186,7 @@
     {
       "lesson": "AN3",
       "id": "AN3.2",
-      "prompt": "The UK manager wants to know how long new customers take to order a second time.\n\nReturn: CustomerID, FirstOrder, SecondOrder and DaysToSecond, for customers whose Country is 'UK' and who have at least two orders, from dbo.Customers and dbo.Orders. Order the orders by OrderDate, then OrderID. Sort by CustomerID.",
+      "prompt": "The UK manager wants to know how long new customers take to order a second time.\n\nReturn: CustomerID, FirstOrder, SecondOrder and DaysToSecond, for customers whose Country is 'UK' and who have at least two orders. Sort by CustomerID.\n\n• FirstOrder and SecondOrder: the dates of their first two orders, going by OrderDate, then OrderID\n• DaysToSecond: the days between them\n\nUse dbo.Customers and dbo.Orders.",
       "hint": "First and second are positions in each customer's own history.",
       "check": "7 customers.",
       "note": "Number the orders per customer, then put number 1 beside number 2.",
@@ -208,7 +208,7 @@
     {
       "lesson": "AN3",
       "id": "AN3.3",
-      "prompt": "Finance wants to see whether customers who started between April and December 1997 were still buying in 1998.\n\nReturn: FirstMonth (the first day of the month of the first order), NewCustomers and OrderedIn1998 (how many of them have an order dated in 1998), from dbo.Orders, for first orders from April through December 1997. Sort by FirstMonth.",
+      "prompt": "Finance wants to see whether customers who started between April and December 1997 were still buying in 1998.\n\nReturn: FirstMonth, NewCustomers and OrderedIn1998, one row for each starting month, from dbo.Orders. Sort by FirstMonth.\n\n• FirstMonth: the first day of the month of the customer's first order, from April through December 1997\n• NewCustomers: how many customers started that month\n• OrderedIn1998: how many of them have an order dated in 1998",
       "hint": "Decide what you need to know about each customer before counting months.",
       "check": "One row for each month that had a new customer.",
       "note": "One row per customer, then group by first month.",
@@ -229,7 +229,7 @@
     {
       "lesson": "AN4",
       "id": "AN4.1",
-      "prompt": "HR wants the whole company listed with each person's manager and how far down they sit.\n\nReturn: LastName, Manager (the manager's LastName) and Lvl (1 for people who report to the top person), from dbo.Employees. Leave out the person with no manager. Sort by Lvl, then LastName.",
+      "prompt": "HR wants the whole company listed with each person's manager and how far down they sit.\n\nReturn: LastName, Manager and Lvl, from dbo.Employees. Sort by Lvl, then LastName.\n\n• Manager: the manager's LastName\n• Lvl: 1 for people who report to the top person, 2 for the people under them, and so on\n\nLeave out the person with no manager.",
       "hint": "Levels are counted from the person who reports to nobody.",
       "check": "8 people.",
       "note": "A recursive CTE gives the level, a join gives the manager's name.",
@@ -269,7 +269,7 @@
     {
       "lesson": "AN4",
       "id": "AN4.3",
-      "prompt": "Operations wants orders per day for April 20 to May 3, 1998, and the empty days must show.\n\nReturn: Day and Orders (how many were placed that day, 0 if none), from dbo.Orders (OrderDate), for every day from April 20 to May 3, 1998. Sort by Day.",
+      "prompt": "Operations wants orders per day for April 20 to May 3, 1998, and the empty days must show.\n\nReturn: Day and Orders, one row for every day from April 20 to May 3, 1998, from dbo.Orders. Sort by Day.\n\n• Orders: how many orders have that OrderDate, and 0 if none",
       "hint": "A day with no orders has no row in the table. Where will its row come from?",
       "check": "14 rows.",
       "note": "Build the days, then LEFT JOIN the orders to them.",

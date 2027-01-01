@@ -30,7 +30,7 @@
     {
       "lesson": "TX1",
       "id": "TX1.1",
-      "prompt": "The buyer is loading supplier phone numbers into a dialer that accepts digits only.\n\nReturn: CompanyName and Digits (table dbo.Suppliers; Phone with every bracket, space, hyphen and dot removed) for suppliers whose Country is 'France', 'Japan' or 'Sweden'. Sort by CompanyName.",
+      "prompt": "The buyer is loading supplier phone numbers into a dialer that accepts digits only.\n\nReturn: CompanyName and Digits (table dbo.Suppliers) for suppliers whose Country is 'France', 'Japan' or 'Sweden'. Sort by CompanyName.\n\n• Digits: Phone with every bracket, space, hyphen and dot removed",
       "hint": "List the marks you can see in the phone numbers for those countries. Each one has to be swapped for nothing.",
       "check": "7 rows. Gai pâturage shows 38769806.",
       "note": "Each REPLACE removes one kind of mark, so they are wrapped one inside another.",
@@ -50,7 +50,7 @@
     {
       "lesson": "TX1",
       "id": "TX1.2",
-      "prompt": "The warehouse prints a tag for each supplier in Germany, Japan and Norway.\n\nReturn: SupplierID and Tag (table dbo.Suppliers), where Tag is the CompanyName, a space, then the City in capital letters inside round brackets, such as Tokyo Traders (TOKYO). Sort by SupplierID.",
+      "prompt": "The warehouse prints a tag for each supplier in Germany, Japan and Norway.\n\nReturn: SupplierID and Tag (table dbo.Suppliers). Sort by SupplierID.\n\n• Tag: the CompanyName, a space, then the City in capital letters inside round brackets, such as Tokyo Traders (TOKYO)",
       "hint": "Write out one tag by hand and mark which parts come from the table and which you type yourself.",
       "check": "6 rows. SupplierID 4 is Tokyo Traders (TOKYO).",
       "note": "CONCAT takes as many pieces as you give it.",
@@ -73,7 +73,7 @@
     {
       "lesson": "TX1",
       "id": "TX1.3",
-      "prompt": "The catalog editor wants the product names of two categories, each category on one line.\n\nReturn: CategoryID and Products (table dbo.Products) for CategoryID 4 and 7, where Products is the ProductName values in A to Z order, separated by a comma and a space. Sort by CategoryID.",
+      "prompt": "The catalog editor wants the product names of two categories, each category on one line.\n\nReturn: CategoryID and Products (table dbo.Products) for CategoryID 4 and 7. Sort by CategoryID.\n\n• Products: the ProductName values in A to Z order, separated by a comma and a space",
       "hint": "Each category becomes one row. What makes the names into one value inside that row, and how do you say their order?",
       "check": "2 rows, one for each category.",
       "note": "STRING_AGG is an aggregate, so it works with GROUP BY like COUNT.",
@@ -93,7 +93,7 @@
     {
       "lesson": "TX2",
       "id": "TX2.1",
-      "prompt": "The German desk is writing letters that open with a first name.\n\nReturn: CustomerID and FirstName (table dbo.Customers) for Country 'Germany', where FirstName is the part of ContactName before the first space. Sort by CustomerID.",
+      "prompt": "The German desk is writing letters that open with a first name.\n\nReturn: CustomerID and FirstName (table dbo.Customers) for Country 'Germany'. Sort by CustomerID.\n\n• FirstName: the part of ContactName before the first space",
       "hint": "Where does the first name end? Find that place, then keep what comes before it.",
       "check": "11 rows. ALFKI is Maria.",
       "note": "The place of the space, minus 1, is the length of the first name.",
@@ -112,7 +112,7 @@
     {
       "lesson": "TX2",
       "id": "TX2.2",
-      "prompt": "The buyer groups supplier calls by the code in brackets.\n\nReturn: CompanyName and AreaCode (table dbo.Suppliers) for suppliers whose Country is 'USA', where AreaCode is the digits between the brackets in Phone. Sort by CompanyName.",
+      "prompt": "The buyer groups supplier calls by the code in brackets.\n\nReturn: CompanyName and AreaCode (table dbo.Suppliers) for suppliers whose Country is 'USA'. Sort by CompanyName.\n\n• AreaCode: the digits between the brackets in Phone",
       "hint": "The code starts just after the opening bracket. The closing bracket tells you how long it is.",
       "check": "4 rows.",
       "note": "Every US phone here starts with a bracket, so the code always starts at the 2nd character.",
@@ -131,7 +131,7 @@
     {
       "lesson": "TX2",
       "id": "TX2.3",
-      "prompt": "The French desk confirms callers by the end of their phone number.\n\nReturn: CustomerID and LastFour (table dbo.Customers; the last 4 characters of Phone) for Country 'France'. Sort by CustomerID.",
+      "prompt": "The French desk confirms callers by the end of their phone number.\n\nReturn: CustomerID and LastFour (table dbo.Customers) for Country 'France'. Sort by CustomerID.\n\n• LastFour: the last 4 characters of Phone",
       "hint": "Count from the end of the value this time.",
       "check": "11 rows.",
       "note": "RIGHT counts from the end, so the length of the number does not matter. Some of these end with a dot inside the last four characters.",
@@ -150,7 +150,7 @@
     {
       "lesson": "TX2",
       "id": "TR3.2",
-      "prompt": "Build a staff reference list.\n\nReturn: LastName, name_length (table dbo.Employees; the number of characters in LastName) and hire_year (the year of HireDate) for every employee. Sort by LastName.",
+      "prompt": "Build a staff reference list.\n\nReturn: LastName, name_length and hire_year (table dbo.Employees) for every employee. Sort by LastName.\n\n• name_length: the number of characters in LastName\n• hire_year: the year of HireDate",
       "hint": "LEN(LastName) counts characters; YEAR(HireDate) pulls out the year.",
       "check": "9 rows. Buchanan has 8 characters and was hired in 1993.",
       "note": "LEN and YEAR each give one value per row, so every employee stays in the result.",
@@ -170,7 +170,7 @@
     {
       "lesson": "TX3",
       "id": "TX3.1",
-      "prompt": "The stock clerk wants the number at the start of each seafood pack description (CategoryID 8), ready to sort.\n\nReturn: ProductName and FirstNumber (table dbo.Products), where FirstNumber is the text before the first space in QuantityPerUnit as a whole number, and NULL when that text is not a whole number. Sort by FirstNumber from highest to lowest, then by ProductID.",
+      "prompt": "The stock clerk wants the number at the start of each seafood pack description, ready to sort.\n\nReturn: ProductName and FirstNumber (table dbo.Products) for CategoryID 8. Sort by FirstNumber from highest to lowest, then by ProductID.\n\nFirstNumber is the text before the first space in QuantityPerUnit:\n• Show it as a whole number.\n• Show NULL when that text is not a whole number.",
       "hint": "First cut out the text in front of the space. Then pick the conversion that does not stop the query on a value such as 1k.",
       "check": "12 rows. The one NULL comes last.",
       "note": "QuantityPerUnit is free text. TRY_CAST leaves a NULL where the first word is not a number, so you can see which rows to check.",
@@ -190,7 +190,7 @@
     {
       "lesson": "TX3",
       "id": "TX3.2",
-      "prompt": "The mail room is testing a sorter that only reads whole numbers.\n\nReturn: CustomerID and SortCode (table dbo.Customers; PostalCode as a whole number) for customers in Country 'Portugal', 'Sweden' or 'Poland' whose PostalCode can be read as a whole number. Sort by SortCode, then CustomerID.",
+      "prompt": "The mail room is testing a sorter that only reads whole numbers.\n\nReturn: CustomerID and SortCode (table dbo.Customers) for customers in Country 'Portugal', 'Sweden' or 'Poland'. Sort by SortCode, then CustomerID.\n\n• SortCode: PostalCode as a whole number\n• Leave out customers whose PostalCode cannot be read as a whole number.",
       "hint": "A value that cannot be read gives NULL. Which rows should stay?",
       "check": "Each row shows a number; codes with letters or spaces are left out.",
       "note": "The same TRY_CAST can be used to show the number and to leave the others out.",
@@ -210,7 +210,7 @@
     {
       "lesson": "TX3",
       "id": "TX3.3",
-      "prompt": "The account manager is putting ALFKI's orders into an email.\n\nReturn: OrderTag and OrderDay (table dbo.Orders) for CustomerID 'ALFKI'. OrderTag is a # followed by the OrderID, such as #10643. OrderDay is OrderDate as text in mm/dd/yyyy form. Sort by OrderDate.",
+      "prompt": "The account manager is putting ALFKI's orders into an email.\n\nReturn: OrderTag and OrderDay (table dbo.Orders) for CustomerID 'ALFKI'. Sort by OrderDate.\n\n• OrderTag: a # followed by the OrderID, such as #10643\n• OrderDay: OrderDate as text in mm/dd/yyyy form",
       "hint": "Text and a number do not join with + until the number becomes text. The date layout has a style number.",
       "check": "6 rows. The first is #10643, 08/25/1997.",
       "note": "CONCAT turns the number into text for you. Style 101 is mm/dd/yyyy.",

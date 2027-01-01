@@ -64,7 +64,7 @@
     {
       "lesson": "ST1",
       "id": "ST1.3",
-      "prompt": "An account manager wants a timeline for customer ERNSH: when each 1998 order was placed, and when it was shipped, as separate lines.\n\nReturn: OrderID, Event ('Ordered' or 'Shipped') and EventDate, from dbo.Orders, for CustomerID 'ERNSH' and OrderDate in 1998. An order not yet shipped has no Shipped line. Sort by EventDate, then OrderID, then Event.",
+      "prompt": "An account manager wants a timeline for customer ERNSH: when each 1998 order was placed, and when it was shipped, as separate lines.\n\nReturn: OrderID, Event and EventDate, from dbo.Orders, for CustomerID 'ERNSH' and OrderDate in 1998. Sort by EventDate, then OrderID, then Event.\n\n• Event: 'Ordered' or 'Shipped'\n• EventDate: the OrderDate or the ShippedDate, to match\n• An order not yet shipped has no Shipped line.",
       "hint": "One table can be both halves. Each half reads a different date from it.",
       "check": "Each order gives one Ordered line, and a Shipped line if it has left.",
       "note": "Stacking turns two date columns into one.",
@@ -86,7 +86,7 @@
     {
       "lesson": "ST2",
       "id": "ST2.1",
-      "prompt": "The buyer wants the products nobody has ordered since April 1, 1998.\n\nReturn: ProductID, for products in dbo.Products that are on no order with an OrderDate on or after '1998-04-01' (order lines are in dbo.[Order Details], order dates in dbo.Orders). Sort by ProductID.",
+      "prompt": "The buyer wants the products nobody has ordered since April 1, 1998.\n\nReturn: ProductID, for products in dbo.Products that are on no order with an OrderDate on or after '1998-04-01'. Sort by ProductID.\n\nOrder lines are in dbo.[Order Details]. Order dates are in dbo.Orders.",
       "hint": "Think of two lists of product numbers: all of them, and the ones that did sell in that time.",
       "check": "6 products.",
       "note": "All products, take away the ones ordered.",

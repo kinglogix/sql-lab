@@ -810,7 +810,7 @@
   {
    "lesson": "L4",
    "id": "4.2",
-   "prompt": "Building on 4.1, add two more columns: the discount amount (UnitPrice x Quantity x Discount) and the net amount after discount (gross minus discount). Return: OrderID, ProductID, gross_amount, discount_amount, net_amount. Rounding to 2 decimals is fine.",
+   "prompt": "Building on 4.1, add two more columns.\n\nReturn: OrderID, ProductID, gross_amount, discount_amount, net_amount. Rounding to 2 decimals is fine.\n\n• discount_amount: UnitPrice x Quantity x Discount\n• net_amount: what is left after the discount (gross minus discount)",
    "hint": "",
    "check": "gross − discount = net on any row you pick.",
    "note": "Discount is a real (floating-point) type, so SQL Server shows long decimals. Wrap in CAST(... AS DECIMAL(12,2)) for clean currency.",
@@ -840,7 +840,7 @@
   {
    "lesson": "L4",
    "id": "4.4",
-   "prompt": "From dbo.Products, calculate the ratio of UnitsOnOrder to UnitsInStock as a decimal (for example 40 / 17 = 2.35, not 2). Products with nothing in stock should show NULL, not an error. Return: ProductID, ProductName, UnitsOnOrder, UnitsInStock, on_order_to_stock. Rounding to 2 decimals is fine.",
+   "prompt": "From dbo.Products, compare what is on order with what is in stock.\n\nReturn: ProductID, ProductName, UnitsOnOrder, UnitsInStock, on_order_to_stock. Rounding to 2 decimals is fine.\n\non_order_to_stock is UnitsOnOrder divided by UnitsInStock:\n• Keep the decimals: 40 / 17 is 2.35, not 2.\n• Products with nothing in stock should show NULL, not an error.",
    "hint": "Some products have 0 in stock (divide by zero), and both columns are whole numbers, so SQL drops the decimals. Multiplying one side by 1.0 keeps them.",
    "check": "",
    "note": "* 1.0 keeps decimals; NULLIF returns NULL instead of an error for out-of-stock products.",
@@ -870,7 +870,7 @@
   {
    "lesson": "L5",
    "id": "5.1",
-   "prompt": "Using a CTE: in step 1, calculate each order line's gross amount (UnitPrice x Quantity) and net amount (after Discount). In step 2, add the savings (gross minus net) and the savings as a percent of gross, rounded to 2 decimals. Return: OrderID, ProductID, gross_amount, net_amount, savings, savings_pct.",
+   "prompt": "Using a CTE, work out what each order line saved through its discount.\n\nReturn: OrderID, ProductID, gross_amount, net_amount, savings, savings_pct.\n\nStep 1, in the CTE:\n• gross_amount: UnitPrice x Quantity\n• net_amount: the same after Discount\n\nStep 2:\n• savings: gross minus net\n• savings_pct: savings as a percent of gross, rounded to 2 decimals",
    "hint": "",
    "check": "",
    "note": "",
@@ -885,7 +885,7 @@
   {
    "lesson": "L5",
    "id": "5.2",
-   "prompt": "Using a scalar subquery, show each order's freight and how far it is above or below the average freight across all orders (freight minus average). Return: OrderID, Freight, freight_vs_avg. Rounding to 2 decimals is fine.",
+   "prompt": "Using a scalar subquery, show how each order's freight compares with the average order.\n\nReturn: OrderID, Freight, freight_vs_avg. Rounding to 2 decimals is fine.\n\n• freight_vs_avg: Freight minus the average freight of all orders",
    "hint": "",
    "check": "",
    "note": "",
@@ -900,7 +900,7 @@
   {
    "lesson": "L5",
    "id": "5.3",
-   "prompt": "Show each product's share of total inventory value (UnitPrice x UnitsInStock), as a percentage rounded to 2 decimals. Return: ProductID, ProductName, inventory_value, pct_of_inventory.",
+   "prompt": "Which products hold the most of the money sitting in stock?\n\nReturn: ProductID, ProductName, inventory_value, pct_of_inventory.\n\n• inventory_value: UnitPrice x UnitsInStock\n• pct_of_inventory: that product's percent of the total for all products, rounded to 2 decimals",
    "hint": "",
    "check": "",
    "note": "",
@@ -915,7 +915,7 @@
   {
    "lesson": "L5",
    "id": "5.4",
-   "prompt": "For each ship country, show total freight and that country's share of all freight as a percentage, rounded to 2 decimals. Return: ShipCountry, total_freight, pct_of_freight.",
+   "prompt": "How much of the freight bill goes to each ship country?\n\nReturn: ShipCountry, total_freight, pct_of_freight.\n\n• total_freight: all freight for that country\n• pct_of_freight: that country's percent of all freight, rounded to 2 decimals",
    "hint": "",
    "check": "",
    "note": "SUM(SUM(Freight)) OVER () is an equivalent denominator, using a window function instead of a subquery.",
@@ -1189,7 +1189,7 @@
   {
    "lesson": "L8",
    "id": "8.3",
-   "prompt": "Using a CTE: in step 1, build three 1/0 flag columns on orders: is_late (shipped after the required date), is_heavy (freight over $100) and is_usa (ShipCountry = 'USA'). Step 2: keep orders that are late and either heavy or to the USA. Return everything from step 1: OrderID, ShipCountry, Freight, RequiredDate, ShippedDate, is_late, is_heavy, is_usa.",
+   "prompt": "Using a CTE, flag every order, then keep the ones that need a look.\n\nReturn: OrderID, ShipCountry, Freight, RequiredDate, ShippedDate, is_late, is_heavy, is_usa.\n\nStep 1, in the CTE: add three flags to each order, 1 for yes and 0 for no.\n• is_late: shipped after the required date\n• is_heavy: freight over $100\n• is_usa: ShipCountry is 'USA'\n\nStep 2: keep the orders that are late, and are also heavy or going to the USA.",
    "hint": "",
    "check": "Run step 1 alone first and spot-check a few rows by hand.",
    "note": "Unshipped orders get is_late = 0, because comparing NULL to a date is never true.",
@@ -1204,7 +1204,7 @@
   {
    "lesson": "L8",
    "id": "8.5",
-   "prompt": "Using the is_late idea from 8.3, return every late order (shipped after its required date) with OrderID, ShipCountry, RequiredDate, ShippedDate and days_late (how many days after the required date it shipped). Sort by days_late descending, then OrderID.",
+   "prompt": "Using the is_late idea from 8.3, list every late order and how late it was. Late means shipped after its required date.\n\nReturn: OrderID, ShipCountry, RequiredDate, ShippedDate, days_late. Sort by days_late descending, then OrderID.\n\n• days_late: days from RequiredDate to ShippedDate",
    "hint": "",
    "check": "37 late orders; the worst was 23 days late (order 10777).",
    "note": "Unshipped orders have no ShippedDate, so they never count as late. Spot-check two rows by hand: ShippedDate minus RequiredDate should match days_late.",
@@ -1298,7 +1298,7 @@
   {
    "lesson": "L9",
    "id": "9.5",
-   "prompt": "Chain two CTEs: step 1 adds the freight band from 9.1; step 2 counts orders per band. Then add each band's share of all orders as a percent, rounded to 2 decimals. Return: freight_band, order_count, pct_of_orders.",
+   "prompt": "How are orders spread across the freight bands?\n\nReturn: freight_band, order_count, pct_of_orders.\n\nChain two CTEs:\n• Step 1 adds the freight band from 9.1 to each order.\n• Step 2 counts the orders in each band.\n\nThen add pct_of_orders: each band's percent of all orders, rounded to 2 decimals.",
    "hint": "",
    "check": "The counts add up to 830, and the shares to 100%.",
    "note": "",
@@ -1411,7 +1411,7 @@
   {
    "lesson": "L10",
    "id": "10.4",
-   "prompt": "For each ship country, in one row: total orders, late orders (ShippedDate after RequiredDate), unshipped orders (no ShippedDate), and the late percentage of ALL the country's orders, rounded to 2 decimals. Return: ShipCountry, total_orders, late_orders, unshipped_orders, late_pct.",
+   "prompt": "For each ship country, show on one row how well its orders were delivered.\n\nReturn: ShipCountry, total_orders, late_orders, unshipped_orders, late_pct.\n\n• total_orders: all orders\n• late_orders: ShippedDate is after RequiredDate\n• unshipped_orders: no ShippedDate\n• late_pct: late orders as a percent of ALL the country's orders, rounded to 2 decimals",
    "hint": "COUNT(CASE WHEN ... THEN 1 END)",
    "check": "",
    "note": "This divides by all orders. Dividing by COUNT(ShippedDate) (shipped only) is also defensible: choose deliberately and label it.",
@@ -1426,7 +1426,7 @@
   {
    "lesson": "L10",
    "id": "10.5",
-   "prompt": "For each employee, show two averages side by side: the average freight of their USA orders using a CASE with no ELSE, and the same CASE with ELSE 0. Return: EmployeeID, avg_usa_freight, avg_with_else_0. Rounding to 2 decimals is fine. Why is the ELSE 0 version lower?",
+   "prompt": "See what ELSE 0 does to an average. For each employee, work out the average freight of their USA orders in two ways.\n\nReturn: EmployeeID, avg_usa_freight, avg_with_else_0. Rounding to 2 decimals is fine.\n\n• avg_usa_freight: a CASE with no ELSE\n• avg_with_else_0: the same CASE with ELSE 0\n\nWhy is the ELSE 0 version lower?",
    "hint": "Without ELSE, non-USA rows become NULL and AVG skips them. With ELSE 0, they count as zeros and pull the average down.",
    "check": "",
    "note": "With ELSE 0, every non-USA order is averaged in as $0. Without ELSE, those rows are NULL and ignored.",
@@ -1441,7 +1441,7 @@
   {
    "lesson": "L10",
    "id": "10.6",
-   "prompt": "From dbo.Customers, count the customers, those with a Region and those with a Fax, and also how many are missing each. Return: customers, with_region, missing_region, with_fax, missing_fax (one row).",
+   "prompt": "How complete is the customer list?\n\nReturn: customers, with_region, missing_region, with_fax, missing_fax (one row, from dbo.Customers).\n\n• customers: everyone\n• with_region and missing_region: how many have a Region, and how many do not\n• with_fax and missing_fax: the same for Fax",
    "hint": "",
    "check": "",
    "note": "",
@@ -1530,7 +1530,7 @@
   },
   {
    "id": "J6",
-   "prompt": "Average order value by ship country, top 3. Step 1: net value per order (UnitPrice x Quantity x (1 - Discount), summed per order, keeping ShipCountry). Step 2: average by country, rounded to 2 decimals, with the number of orders. Return: ShipCountry, OrderCount, AvgOrderValue. Keep the 3 countries with the highest average.",
+   "prompt": "Which 3 ship countries have the highest average order value?\n\nReturn: ShipCountry, OrderCount, AvgOrderValue. Keep the 3 countries with the highest average.\n\n• Step 1: work out the net value of each order, keeping its ShipCountry. That is UnitPrice x Quantity x (1 - Discount), added up for all of the order's lines.\n• Step 2: for each country, count the orders and average their values, rounded to 2 decimals.",
    "hint": "Group by OrderID and ShipCountry in the CTE so each order keeps its country.",
    "check": "Austria first, about $3,200 across 40 orders.",
    "note": "",
@@ -1560,7 +1560,7 @@
   },
   {
    "id": "J8",
-   "prompt": "For each category: the percentage of order lines that had any discount (Discount above 0), rounded to 2 decimals. Return: CategoryID, CategoryName, PctLinesDiscounted. (Two joins + CASE.)",
+   "prompt": "How often is each category sold at a discount?\n\nReturn: CategoryID, CategoryName, PctLinesDiscounted. (Two joins + CASE.)\n\n• PctLinesDiscounted: the percent of the category's order lines with a Discount above 0, rounded to 2 decimals",
    "hint": "A 1/0 flag for Discount > 0, then SUM(flag) * 100.0 / COUNT(*).",
    "check": "Meat/Poultry about 43.9%; Grains/Cereals about 32.1%.",
    "note": "",
@@ -1575,7 +1575,7 @@
   },
   {
    "id": "J9",
-   "prompt": "For each customer country: the order count (all orders) and the late-shipment percentage, rounded to 2 decimals. Late = ShippedDate after RequiredDate; use shipped orders only as the denominator. Return: Country, OrderCount, LateShipmentPct.",
+   "prompt": "For each customer country, how many orders are there, and how often do they ship late?\n\nReturn: Country, OrderCount, LateShipmentPct.\n\n• OrderCount: all orders\n• LateShipmentPct: late orders as a percent of shipped orders only, rounded to 2 decimals\n\nLate means ShippedDate is after RequiredDate.",
    "hint": "Unshipped orders get 0 in both flags, so late + on time = shipped orders. Wrap the denominator in NULLIF.",
    "check": "Ireland worst at about 15.79%.",
    "note": "",
@@ -1695,7 +1695,7 @@
   },
   {
    "id": "D3",
-   "prompt": "Using a subquery in FROM: first work out each order's net value (UnitPrice x Quantity x (1 - Discount), summed per order, keeping ShipCountry), then show the countries whose average order value is above $2,000, rounded to 2 decimals. Return: ShipCountry, AvgOrderValue.",
+   "prompt": "Which ship countries have an average order value above $2,000? Use a subquery in FROM.\n\nReturn: ShipCountry, AvgOrderValue.\n\n• In the subquery, work out the net value of each order, keeping its ShipCountry. That is UnitPrice x Quantity x (1 - Discount), added up for all of the order's lines.\n• Outside it, average those values for each country, rounded to 2 decimals.",
    "hint": "The inner query is one row per order. The outer query groups by country.",
    "check": "",
    "note": "",
@@ -1710,7 +1710,7 @@
   },
   {
    "id": "D4",
-   "prompt": "Using a subquery in SELECT: for each ship country show the average freight, the overall average freight (all orders) and the difference. Round all three to 2 decimals. Return: ShipCountry, CountryAvg, OverallAvg, DiffFromOverall.",
+   "prompt": "Using a subquery in SELECT, compare each ship country's average freight with the average of all orders.\n\nReturn: ShipCountry, CountryAvg, OverallAvg, DiffFromOverall. Round all three numbers to 2 decimals.\n\n• CountryAvg: the average freight of that country's orders\n• OverallAvg: the average freight of all orders\n• DiffFromOverall: CountryAvg minus OverallAvg",
    "hint": "The SELECT subquery shows the same overall average on every row.",
    "check": "",
    "note": "",
@@ -1925,7 +1925,7 @@
   {
    "lesson": "TR2",
    "id": "TR2.1",
-   "prompt": "Beverages (CategoryID 1) are being checked against their reorder levels. Some products have a ReorderLevel of 0.\n\nReturn: ProductName and stock_cover (table dbo.Products) for each beverage, where stock_cover is UnitsInStock divided by ReorderLevel as a decimal, rounded to 2 places, and 0 when ReorderLevel is 0. Sort by ProductID.",
+   "prompt": "The drinks buyer compares each stock level with its reorder level. A stock_cover of 2 means there is twice as much in stock as the reorder level.\n\nReturn: ProductName and stock_cover (table dbo.Products) for each beverage (CategoryID 1). Sort by ProductID.\n\nstock_cover is UnitsInStock divided by ReorderLevel:\n• Keep the decimals, rounded to 2 places.\n• Some products have a ReorderLevel of 0. Show 0 for those.",
    "hint": "Multiply by 1.0 so the decimals survive, put NULLIF(ReorderLevel, 0) under the division, and wrap the whole thing in ISNULL(..., 0). ROUND goes around that.",
    "check": "12 rows. Guaraná Fantástica (ReorderLevel 0) shows 0; Chai shows 3.9.",
    "note": "NULLIF turns the zero divisor into NULL, so the division cannot fail. ISNULL then replaces that NULL with 0 for the report. Whether 0 is an honest answer is your call.",
@@ -2263,7 +2263,7 @@
   {
    "lesson": "TR3",
    "id": "TR3.1",
-   "prompt": "Which orders took the longest to reach the customer?\n\nReturn: OrderID and days_to_ship (table dbo.Orders; days from OrderDate to ShippedDate) for the 5 orders with the largest days_to_ship. Sort by days_to_ship from highest to lowest, then by OrderID.",
+   "prompt": "Which orders took the longest to reach the customer?\n\nReturn: OrderID and days_to_ship (table dbo.Orders) for the 5 orders with the largest days_to_ship. Sort by days_to_ship from highest to lowest, then by OrderID.\n\n• days_to_ship: days from OrderDate to ShippedDate",
    "hint": "DATEDIFF(day, start, end), then ORDER BY the new column DESC with OrderID as the tiebreaker, then TOP 5.",
    "check": "5 rows: 10660 (37), 10777 (37), 10380 (35), 10427 (35), 10545 (35).",
    "note": "Four orders tie at 35 days. The second sort column (OrderID) decides which three make the cut, so the answer is the same every time. Unshipped orders have a NULL gap and sort last in a DESC sort.",
@@ -2283,7 +2283,7 @@
   {
    "lesson": "TR3",
    "id": "TR3.3",
-   "prompt": "The French sales desk wants to know which orders went out after the date the customer asked for.\n\nReturn: OrderID and days_late (table dbo.Orders; days from RequiredDate to ShippedDate) for orders shipped to France (ShipCountry 'France') where ShippedDate is later than RequiredDate. Sort by days_late from highest to lowest, then by OrderID.",
+   "prompt": "The French sales desk wants to know which orders went out after the date the customer asked for.\n\nReturn: OrderID and days_late (table dbo.Orders), for orders shipped to France (ShipCountry 'France') where ShippedDate is later than RequiredDate. Sort by days_late from highest to lowest, then by OrderID.\n\n• days_late: days from RequiredDate to ShippedDate",
    "hint": "Two dates on the same row can be compared like any two values. For the gap, decide which date you count from.",
    "check": "7 rows. Order 10726 is first, 18 days late.",
    "note": "Start at the promised date and count to the day it left. An order that has not shipped has no ShippedDate, so it never passes the test.",
@@ -2362,7 +2362,7 @@
   {
    "lesson": "DT2",
    "id": "DT2.3",
-   "prompt": "The German sales lead is closing the books on October through December 1996.\n\nReturn: one row with Orders (how many orders) and TotalFreight (the sum of Freight), from dbo.Orders, for orders shipped to Germany (ShipCountry 'Germany') with an OrderDate in October, November or December 1996.",
+   "prompt": "The German sales lead is closing the books on October through December 1996.\n\nReturn: Orders and TotalFreight, on one row, from dbo.Orders.\n\n• Orders: how many orders\n• TotalFreight: the sum of Freight\n\nCount only orders shipped to Germany (ShipCountry 'Germany') with an OrderDate in October, November or December 1996.",
    "hint": "Three months in a row are one period. Where does it start, and what is the first day after it?",
    "check": "1 row: 12 orders, 984.26 freight.",
    "note": "One start and one end cover all three months. There is no need to test each month.",
@@ -2383,7 +2383,7 @@
   {
    "lesson": "DT3",
    "id": "DT3.1",
-   "prompt": "The warehouse manager wants to see how busy the dock was in each month of 1997.\n\nReturn: ShipMonth (the first day of the month) and Shipments (the number of orders shipped that month), from dbo.Orders, for ShippedDate in 1997. Sort by ShipMonth.",
+   "prompt": "The warehouse manager wants to see how busy the dock was in each month of 1997.\n\nReturn: ShipMonth and Shipments, one row for each month, from dbo.Orders. Sort by ShipMonth.\n\n• ShipMonth: the first day of the month\n• Shipments: the number of orders with a ShippedDate in that month",
    "hint": "Every order in the same month needs to turn into the same date before you can count them together.",
    "check": "12 rows, January to December 1997.",
    "note": "Year and month go into the label together, so a month of one year never joins the same month of another.",
@@ -2403,7 +2403,7 @@
   {
    "lesson": "DT3",
    "id": "DT3.2",
-   "prompt": "An accountant is setting up the period labels for the second half of 1996.\n\nReturn: MonthStart (the first day of the month), MonthEnd (the last day of the month) and Orders (the number of orders placed), from dbo.Orders, one row for each month of OrderDate from July through December 1996. Sort by MonthStart.",
+   "prompt": "An accountant is setting up the period labels for the second half of 1996.\n\nReturn: MonthStart, MonthEnd and Orders, one row for each month of OrderDate from July through December 1996, from dbo.Orders. Sort by MonthStart.\n\n• MonthStart: the first day of the month\n• MonthEnd: the last day of the month\n• Orders: the number of orders placed",
    "hint": "Build the first day of the month first. There is a function that takes a date to the end of its month.",
    "check": "6 rows. July 1996 ends on the 31st and has 22 orders.",
    "note": "Group by the month start. The month end comes from the same date, so it can be listed beside it.",
@@ -2424,7 +2424,7 @@
   {
    "lesson": "DT3",
    "id": "DT3.3",
-   "prompt": "The sales manager wants the latest orders for a Monday meeting. Treat May 6, 1998 as today.\n\nReturn: OrderID, CustomerID and OrderDate, from dbo.Orders, for orders placed on or after the date 14 days before May 6, 1998. Sort by OrderDate, then OrderID.",
+   "prompt": "The sales manager wants the latest orders for a Monday meeting. Treat May 6, 1998 as today.\n\nReturn: OrderID, CustomerID and OrderDate, from dbo.Orders, for orders placed in the last 14 days. Sort by OrderDate, then OrderID.\n\nThe first day to include is the date 14 days before May 6, 1998.",
    "hint": "Work out the starting date from today, and let SQL do the counting back.",
    "check": "38 orders, from April 22 on.",
    "note": "Moving the fixed date keeps the column in WHERE as it is.",
@@ -2444,7 +2444,7 @@
   {
    "lesson": "TX1",
    "id": "TX1.1",
-   "prompt": "The buyer is loading supplier phone numbers into a dialer that accepts digits only.\n\nReturn: CompanyName and Digits (table dbo.Suppliers; Phone with every bracket, space, hyphen and dot removed) for suppliers whose Country is 'France', 'Japan' or 'Sweden'. Sort by CompanyName.",
+   "prompt": "The buyer is loading supplier phone numbers into a dialer that accepts digits only.\n\nReturn: CompanyName and Digits (table dbo.Suppliers) for suppliers whose Country is 'France', 'Japan' or 'Sweden'. Sort by CompanyName.\n\n• Digits: Phone with every bracket, space, hyphen and dot removed",
    "hint": "List the marks you can see in the phone numbers for those countries. Each one has to be swapped for nothing.",
    "check": "7 rows. Gai pâturage shows 38769806.",
    "note": "Each REPLACE removes one kind of mark, so they are wrapped one inside another.",
@@ -2464,7 +2464,7 @@
   {
    "lesson": "TX1",
    "id": "TX1.2",
-   "prompt": "The warehouse prints a tag for each supplier in Germany, Japan and Norway.\n\nReturn: SupplierID and Tag (table dbo.Suppliers), where Tag is the CompanyName, a space, then the City in capital letters inside round brackets, such as Tokyo Traders (TOKYO). Sort by SupplierID.",
+   "prompt": "The warehouse prints a tag for each supplier in Germany, Japan and Norway.\n\nReturn: SupplierID and Tag (table dbo.Suppliers). Sort by SupplierID.\n\n• Tag: the CompanyName, a space, then the City in capital letters inside round brackets, such as Tokyo Traders (TOKYO)",
    "hint": "Write out one tag by hand and mark which parts come from the table and which you type yourself.",
    "check": "6 rows. SupplierID 4 is Tokyo Traders (TOKYO).",
    "note": "CONCAT takes as many pieces as you give it.",
@@ -2487,7 +2487,7 @@
   {
    "lesson": "TX1",
    "id": "TX1.3",
-   "prompt": "The catalog editor wants the product names of two categories, each category on one line.\n\nReturn: CategoryID and Products (table dbo.Products) for CategoryID 4 and 7, where Products is the ProductName values in A to Z order, separated by a comma and a space. Sort by CategoryID.",
+   "prompt": "The catalog editor wants the product names of two categories, each category on one line.\n\nReturn: CategoryID and Products (table dbo.Products) for CategoryID 4 and 7. Sort by CategoryID.\n\n• Products: the ProductName values in A to Z order, separated by a comma and a space",
    "hint": "Each category becomes one row. What makes the names into one value inside that row, and how do you say their order?",
    "check": "2 rows, one for each category.",
    "note": "STRING_AGG is an aggregate, so it works with GROUP BY like COUNT.",
@@ -2507,7 +2507,7 @@
   {
    "lesson": "TX2",
    "id": "TX2.1",
-   "prompt": "The German desk is writing letters that open with a first name.\n\nReturn: CustomerID and FirstName (table dbo.Customers) for Country 'Germany', where FirstName is the part of ContactName before the first space. Sort by CustomerID.",
+   "prompt": "The German desk is writing letters that open with a first name.\n\nReturn: CustomerID and FirstName (table dbo.Customers) for Country 'Germany'. Sort by CustomerID.\n\n• FirstName: the part of ContactName before the first space",
    "hint": "Where does the first name end? Find that place, then keep what comes before it.",
    "check": "11 rows. ALFKI is Maria.",
    "note": "The place of the space, minus 1, is the length of the first name.",
@@ -2526,7 +2526,7 @@
   {
    "lesson": "TX2",
    "id": "TX2.2",
-   "prompt": "The buyer groups supplier calls by the code in brackets.\n\nReturn: CompanyName and AreaCode (table dbo.Suppliers) for suppliers whose Country is 'USA', where AreaCode is the digits between the brackets in Phone. Sort by CompanyName.",
+   "prompt": "The buyer groups supplier calls by the code in brackets.\n\nReturn: CompanyName and AreaCode (table dbo.Suppliers) for suppliers whose Country is 'USA'. Sort by CompanyName.\n\n• AreaCode: the digits between the brackets in Phone",
    "hint": "The code starts just after the opening bracket. The closing bracket tells you how long it is.",
    "check": "4 rows.",
    "note": "Every US phone here starts with a bracket, so the code always starts at the 2nd character.",
@@ -2545,7 +2545,7 @@
   {
    "lesson": "TX2",
    "id": "TX2.3",
-   "prompt": "The French desk confirms callers by the end of their phone number.\n\nReturn: CustomerID and LastFour (table dbo.Customers; the last 4 characters of Phone) for Country 'France'. Sort by CustomerID.",
+   "prompt": "The French desk confirms callers by the end of their phone number.\n\nReturn: CustomerID and LastFour (table dbo.Customers) for Country 'France'. Sort by CustomerID.\n\n• LastFour: the last 4 characters of Phone",
    "hint": "Count from the end of the value this time.",
    "check": "11 rows.",
    "note": "RIGHT counts from the end, so the length of the number does not matter. Some of these end with a dot inside the last four characters.",
@@ -2564,7 +2564,7 @@
   {
    "lesson": "TX2",
    "id": "TR3.2",
-   "prompt": "Build a staff reference list.\n\nReturn: LastName, name_length (table dbo.Employees; the number of characters in LastName) and hire_year (the year of HireDate) for every employee. Sort by LastName.",
+   "prompt": "Build a staff reference list.\n\nReturn: LastName, name_length and hire_year (table dbo.Employees) for every employee. Sort by LastName.\n\n• name_length: the number of characters in LastName\n• hire_year: the year of HireDate",
    "hint": "LEN(LastName) counts characters; YEAR(HireDate) pulls out the year.",
    "check": "9 rows. Buchanan has 8 characters and was hired in 1993.",
    "note": "LEN and YEAR each give one value per row, so every employee stays in the result.",
@@ -2584,7 +2584,7 @@
   {
    "lesson": "TX3",
    "id": "TX3.1",
-   "prompt": "The stock clerk wants the number at the start of each seafood pack description (CategoryID 8), ready to sort.\n\nReturn: ProductName and FirstNumber (table dbo.Products), where FirstNumber is the text before the first space in QuantityPerUnit as a whole number, and NULL when that text is not a whole number. Sort by FirstNumber from highest to lowest, then by ProductID.",
+   "prompt": "The stock clerk wants the number at the start of each seafood pack description, ready to sort.\n\nReturn: ProductName and FirstNumber (table dbo.Products) for CategoryID 8. Sort by FirstNumber from highest to lowest, then by ProductID.\n\nFirstNumber is the text before the first space in QuantityPerUnit:\n• Show it as a whole number.\n• Show NULL when that text is not a whole number.",
    "hint": "First cut out the text in front of the space. Then pick the conversion that does not stop the query on a value such as 1k.",
    "check": "12 rows. The one NULL comes last.",
    "note": "QuantityPerUnit is free text. TRY_CAST leaves a NULL where the first word is not a number, so you can see which rows to check.",
@@ -2604,7 +2604,7 @@
   {
    "lesson": "TX3",
    "id": "TX3.2",
-   "prompt": "The mail room is testing a sorter that only reads whole numbers.\n\nReturn: CustomerID and SortCode (table dbo.Customers; PostalCode as a whole number) for customers in Country 'Portugal', 'Sweden' or 'Poland' whose PostalCode can be read as a whole number. Sort by SortCode, then CustomerID.",
+   "prompt": "The mail room is testing a sorter that only reads whole numbers.\n\nReturn: CustomerID and SortCode (table dbo.Customers) for customers in Country 'Portugal', 'Sweden' or 'Poland'. Sort by SortCode, then CustomerID.\n\n• SortCode: PostalCode as a whole number\n• Leave out customers whose PostalCode cannot be read as a whole number.",
    "hint": "A value that cannot be read gives NULL. Which rows should stay?",
    "check": "Each row shows a number; codes with letters or spaces are left out.",
    "note": "The same TRY_CAST can be used to show the number and to leave the others out.",
@@ -2624,7 +2624,7 @@
   {
    "lesson": "TX3",
    "id": "TX3.3",
-   "prompt": "The account manager is putting ALFKI's orders into an email.\n\nReturn: OrderTag and OrderDay (table dbo.Orders) for CustomerID 'ALFKI'. OrderTag is a # followed by the OrderID, such as #10643. OrderDay is OrderDate as text in mm/dd/yyyy form. Sort by OrderDate.",
+   "prompt": "The account manager is putting ALFKI's orders into an email.\n\nReturn: OrderTag and OrderDay (table dbo.Orders) for CustomerID 'ALFKI'. Sort by OrderDate.\n\n• OrderTag: a # followed by the OrderID, such as #10643\n• OrderDay: OrderDate as text in mm/dd/yyyy form",
    "hint": "Text and a number do not join with + until the number becomes text. The date layout has a style number.",
    "check": "6 rows. The first is #10643, 08/25/1997.",
    "note": "CONCAT turns the number into text for you. Style 101 is mm/dd/yyyy.",
@@ -2648,7 +2648,7 @@
   {
    "lesson": "CA1",
    "id": "CA1.1",
-   "prompt": "For orders placed in July 1996, return OrderID, Freight, and freight_band. Use \"Light\" below $20, \"Standard\" from $20 up to but excluding $75, and \"Heavy\" at $75 or more. Sort by OrderID.",
+   "prompt": "Give each order placed in July 1996 a freight band.\n\nReturn: OrderID, Freight and freight_band. Sort by OrderID.\n\n• \"Light\": below $20\n• \"Standard\": from $20 up to but excluding $75\n• \"Heavy\": $75 or more",
    "hint": "",
    "check": "22 rows. There are 6 Light, 11 Standard, and 5 Heavy orders. Order 10248 has freight 32.38 and is Standard. Order 10255 has freight 148.33 and is Heavy.",
    "note": "Each order keeps its own row. The band adds a label that makes freight charges easier to scan.",
@@ -2668,7 +2668,7 @@
   {
    "lesson": "CA1",
    "id": "CA1.2",
-   "prompt": "For September 1997 orders going to the USA or Germany, return OrderID, ShipCountry, Freight, and freight_review. Label orders with freight of $125 or more \"Urgent\" in either country. For the remaining orders, use \"Review\" at $60 or more for the USA and at $90 or more for Germany. Label the rest \"Routine\". Sort by ShipCountry, then OrderID.",
+   "prompt": "The freight desk reviews costly shipments, with a different limit for each country.\n\nReturn: OrderID, ShipCountry, Freight and freight_review, for September 1997 orders going to the USA or Germany. Sort by ShipCountry, then OrderID.\n\nfreight_review is:\n• \"Urgent\" for freight of $125 or more, in either country\n• \"Review\" for the remaining USA orders at $60 or more, and German orders at $90 or more\n• \"Routine\" for the rest",
    "hint": "",
    "check": "15 rows. Germany order 10653 has freight 93.25 and is Review. USA order 10681 has freight 76.13 and is also Review. USA order 10657 has freight 352.69 and is Urgent.",
    "note": "A USA order costing $125 in freight qualifies for two rules. Putting the urgent rule first gives it the intended label.",
@@ -2689,7 +2689,7 @@
   {
    "lesson": "CA2",
    "id": "CA2.1",
-   "prompt": "A dispatch sheet uses short carrier labels. For orders placed in August 1996, return OrderID, ShipVia, and carrier_label. Use a simple CASE to label carrier 1 \"Speedy\", carrier 2 \"United\", and carrier 3 \"Federal\". Use \"Unknown\" for any other code. Sort by OrderID.",
+   "prompt": "A dispatch sheet uses short carrier labels.\n\nReturn: OrderID, ShipVia and carrier_label, for orders placed in August 1996. Sort by OrderID.\n\nUse a simple CASE for carrier_label:\n• carrier 1 is \"Speedy\"\n• carrier 2 is \"United\"\n• carrier 3 is \"Federal\"\n• any other code is \"Unknown\"",
    "hint": "",
    "check": "25 rows. Orders 10270, 10271, and 10273 show Speedy, United, and Federal, respectively.",
    "note": "The same code is tested for equality each time, so simple CASE keeps the mapping short.",
@@ -2709,7 +2709,7 @@
   {
    "lesson": "CA2",
    "id": "CA2.2",
-   "prompt": "Pull the first 14 orders placed in October 1997 for a delivery review. Put Germany first, Brazil second, and all other destinations together after them. Within each of those three groups, put the highest Freight first. Break freight ties by lowest OrderID. Return OrderID, ShipCountry, and Freight.",
+   "prompt": "Pull the first 14 orders placed in October 1997 for a delivery review, in the order the team will read them.\n\nReturn: OrderID, ShipCountry and Freight.\n\nSort the orders like this, then keep the top 14:\n• Germany first, Brazil second, and all other destinations together after them.\n• Inside each of those three groups, the highest Freight first.\n• If two have the same Freight, the lower OrderID first.",
    "hint": "",
    "check": "14 rows. The first 8 are Germany orders, beginning with 10691 at 810.05. The next 5 are Brazil orders. The last row is Denmark order 10688 at 299.09.",
    "note": "The country priority decides which orders make the shortlist, even when an order from another destination has higher freight.",
@@ -2730,7 +2730,7 @@
   {
    "lesson": "CA3",
    "id": "CA3.1",
-   "prompt": "For orders placed in 1997, return one row per ShipVia with ShipVia, total_orders, light_orders (freight below $20), and heavy_orders (freight of $75 or more). Show a zero when no orders match a count. Sort by ShipVia.",
+   "prompt": "How many light and heavy orders did each carrier handle in 1997?\n\nReturn: ShipVia, total_orders, light_orders and heavy_orders, one row per ShipVia, for orders placed in 1997. Sort by ShipVia.\n\n• total_orders: all orders\n• light_orders: freight below $20\n• heavy_orders: freight of $75 or more\n\nShow a zero when no orders match a count.",
    "hint": "",
    "check": "3 rows. Carrier 1 has 133 orders, including 44 light and 38 heavy. Carriers 2 and 3 have 47 and 44 heavy orders, respectively.",
    "note": "Orders in the middle still count toward total_orders. The light and heavy counts only cover the two ends of the range.",
@@ -2751,7 +2751,7 @@
   {
    "lesson": "CA3",
    "id": "CA3.2",
-   "prompt": "For orders placed in 1997, return EmployeeID, the total Freight for USA-bound orders (usa_freight), the total Freight for all other destinations (other_freight), and the USA share of that employee’s total Freight as a percent (usa_freight_pct). Use zero for a freight subtotal with no matching orders and NULL for the percent if total Freight is zero. Round the freight totals to 2 decimals and the percent to 1 decimal. Sort by EmployeeID.",
+   "prompt": "How much of each employee's freight went to the USA in 1997?\n\nReturn: EmployeeID, usa_freight, other_freight and usa_freight_pct, for orders placed in 1997. Sort by EmployeeID.\n\n• usa_freight: total Freight of USA-bound orders, rounded to 2 decimals\n• other_freight: total Freight of all other orders, rounded to 2 decimals\n• usa_freight_pct: the USA part as a percent of that employee's total Freight, rounded to 1 decimal\n\nWith no matching orders, show zero for a freight total. If the total Freight is zero, show NULL for the percent.",
    "hint": "",
    "check": "9 rows. Employee 1 has USA freight of 1018.90, other freight of 3565.57, and a USA share of 22.2%. Employee 9 has a USA share of 2.4%.",
    "note": "The denominator includes all destinations. Adding the two subtotals before rounding gives the employee’s full freight spend.",
@@ -2773,7 +2773,7 @@
   {
    "lesson": "CA4",
    "id": "CA4.1",
-   "prompt": "For customers in Germany and Mexico, return CustomerID, Country, Fax, and fax_for_export. Keep the number in fax_for_export when Fax is present. Show \"No fax\" when Fax is NULL. Sort by Country, then CustomerID.",
+   "prompt": "An export needs something in every fax cell.\n\nReturn: CustomerID, Country, Fax and fax_for_export, for customers in Germany and Mexico. Sort by Country, then CustomerID.\n\n• fax_for_export: the Fax number when there is one, and \"No fax\" when Fax is NULL",
    "hint": "",
    "check": "16 rows. Five show No fax, including KOENE and ANTON. ALFKI keeps its fax number, 030-0076545.",
    "note": "Both expressions give the same labels. ISNULL is a short way to supply one fallback value in SQL Server.",
@@ -2798,7 +2798,7 @@
   {
    "lesson": "CA4",
    "id": "CA4.2",
-   "prompt": "Review orders placed May 1–6, 1998, as of June 2, 1998. Return OrderID, RequiredDate, ShippedDate, status_date, and ship_status. Use ShippedDate as status_date when it exists and June 2 otherwise. Label orders with a ship date \"Shipped\". For orders with no ship date, use \"Open overdue\" if RequiredDate is before June 2 and \"Open\" otherwise. Sort by OrderID.",
+   "prompt": "Review the orders placed May 1–6, 1998, as if today were June 2, 1998.\n\nReturn: OrderID, RequiredDate, ShippedDate, status_date and ship_status. Sort by OrderID.\n\n• status_date: ShippedDate when it exists, June 2 otherwise\n\nship_status is:\n• \"Shipped\" when there is a ship date\n• \"Open overdue\" when there is no ship date and RequiredDate is before June 2\n• \"Open\" when there is no ship date and RequiredDate is June 2 or later",
    "hint": "",
    "check": "14 rows. Order 11064 is Shipped with status date 1998-05-04. Order 11065 is Open overdue and order 11070 is Open. Both open orders have status date 1998-06-02.",
    "note": "The fallback date gives open orders a date for the report. The status still uses the original ShippedDate to tell shipped and open orders apart.",
@@ -2859,7 +2859,7 @@
   {
    "lesson": "ST1",
    "id": "ST1.3",
-   "prompt": "An account manager wants a timeline for customer ERNSH: when each 1998 order was placed, and when it was shipped, as separate lines.\n\nReturn: OrderID, Event ('Ordered' or 'Shipped') and EventDate, from dbo.Orders, for CustomerID 'ERNSH' and OrderDate in 1998. An order not yet shipped has no Shipped line. Sort by EventDate, then OrderID, then Event.",
+   "prompt": "An account manager wants a timeline for customer ERNSH: when each 1998 order was placed, and when it was shipped, as separate lines.\n\nReturn: OrderID, Event and EventDate, from dbo.Orders, for CustomerID 'ERNSH' and OrderDate in 1998. Sort by EventDate, then OrderID, then Event.\n\n• Event: 'Ordered' or 'Shipped'\n• EventDate: the OrderDate or the ShippedDate, to match\n• An order not yet shipped has no Shipped line.",
    "hint": "One table can be both halves. Each half reads a different date from it.",
    "check": "Each order gives one Ordered line, and a Shipped line if it has left.",
    "note": "Stacking turns two date columns into one.",
@@ -2881,7 +2881,7 @@
   {
    "lesson": "ST2",
    "id": "ST2.1",
-   "prompt": "The buyer wants the products nobody has ordered since April 1, 1998.\n\nReturn: ProductID, for products in dbo.Products that are on no order with an OrderDate on or after '1998-04-01' (order lines are in dbo.[Order Details], order dates in dbo.Orders). Sort by ProductID.",
+   "prompt": "The buyer wants the products nobody has ordered since April 1, 1998.\n\nReturn: ProductID, for products in dbo.Products that are on no order with an OrderDate on or after '1998-04-01'. Sort by ProductID.\n\nOrder lines are in dbo.[Order Details]. Order dates are in dbo.Orders.",
    "hint": "Think of two lists of product numbers: all of them, and the ones that did sell in that time.",
    "check": "6 products.",
    "note": "All products, take away the ones ordered.",
@@ -2963,7 +2963,7 @@
   {
    "lesson": "SQ1",
    "id": "SQ1.2",
-   "prompt": "Find USA-bound orders placed in October 1997 whose Freight is greater than the average Freight of all orders placed in October 1997, across every destination. Use a scalar subquery in WHERE and compare against the unrounded average. Return OrderID, ShipCountry, and Freight. Sort by Freight from highest to lowest, then OrderID.",
+   "prompt": "Which USA orders cost more to ship than usual in October 1997? Use a scalar subquery in WHERE.\n\nReturn: OrderID, ShipCountry and Freight. Sort by Freight from highest to lowest, then OrderID.\n\n• Show only USA-bound orders placed in October 1997.\n• Keep those whose Freight is greater than the average.\n• The average covers all orders placed in October 1997, to every country, unrounded.",
    "hint": "",
    "check": "3 rows. The orders, from highest freight to lowest, are 10713 (167.05), 10693 (139.34), and 10706 (135.63).",
    "note": "The outer query narrows the list to USA-bound orders. The benchmark covers every destination in the same month.",
@@ -2984,7 +2984,7 @@
   {
    "lesson": "SQ2",
    "id": "SQ2.1",
-   "prompt": "For products in category 8 (Seafood), return ProductID, ProductName, and units_sold, the total Quantity across all order details for that product. Include only products with sales. Use a derived table that totals units per product before joining Products. Sort by units_sold from highest to lowest, then ProductID.",
+   "prompt": "How many units of each Seafood product have been sold? Use a derived table that totals units per product before joining Products.\n\nReturn: ProductID, ProductName and units_sold, for CategoryID 8. Sort by units_sold from highest to lowest, then ProductID.\n\n• units_sold: the total Quantity across all order lines for that product\n• Include only products with sales.",
    "hint": "",
    "check": "12 rows. Boston Crab Meat has the most units sold (1,103). Jack’s New England Clam Chowder is second with 981.",
    "note": "The derived table gives each sold product one row, so the outer query can attach product names without another GROUP BY.",
@@ -3005,7 +3005,7 @@
   {
    "lesson": "SQ2",
    "id": "SQ2.2",
-   "prompt": "For orders placed in 1997, return one row per ShipCountry with ShipCountry, total_orders, net_sales, and total_freight. Net sales are the sum of UnitPrice × Quantity × (1 − Discount). Every order contributes its Freight once. Use a derived table to total net sales per order before joining Orders. Include orders with no details if any, treating their sales as zero. Round both totals to 2 decimals and sort by ShipCountry.",
+   "prompt": "Show 1997 sales and freight side by side for each country, without counting any freight twice.\n\nReturn: ShipCountry, total_orders, net_sales and total_freight, one row per ShipCountry, for orders placed in 1997. Round both totals to 2 decimals and sort by ShipCountry.\n\n• net_sales: the sum of UnitPrice × Quantity × (1 − Discount)\n• total_freight: each order's Freight, counted once\n\nUse a derived table to total net sales per order before joining Orders. If an order has no lines, keep it and count its sales as zero.",
    "hint": "",
    "check": "21 rows. Germany has 64 orders, net sales of 117,320.16, and freight of 6,232.55. The USA has 60 orders, net sales of 114,845.26, and freight of 5,819.37.",
    "note": "Freight lives on the order header. A direct join to individual order details repeats that freight for each line.",
@@ -3027,7 +3027,7 @@
   {
    "lesson": "SQ3",
    "id": "SQ3.1",
-   "prompt": "For products in category 8 (Seafood), return ProductID, ProductName, UnitPrice, and avg_active_price. The benchmark is the average UnitPrice of all active products (Discontinued = 0) across all categories, rounded to 2 decimals. Use a scalar subquery in SELECT. Keep every Seafood product in the output. Sort by ProductID.",
+   "prompt": "Compare each Seafood price with the average price of everything still on sale. Use a scalar subquery in SELECT.\n\nReturn: ProductID, ProductName, UnitPrice and avg_active_price, for every Seafood product (CategoryID 8). Sort by ProductID.\n\n• avg_active_price: the average UnitPrice of all active products (Discontinued = 0) in every category, rounded to 2 decimals",
    "hint": "",
    "check": "12 Seafood products. All rows show 26.73 for avg_active_price. Product 10, Ikura, has UnitPrice 31.00.",
    "note": "The benchmark uses the same set of active products for every row. The outer query still shows discontinued Seafood products.",
@@ -3048,7 +3048,7 @@
   {
    "lesson": "SQ3",
    "id": "SQ3.2",
-   "prompt": "For each employee, return EmployeeID, LastName, austria_orders, and last_austria_ship_date. Count every order they took that was headed to Austria. Show the latest non-NULL ShippedDate for those orders. Keep employees with no Austria orders, showing zero for the count and NULL for the date. Use scalar subqueries in SELECT. Sort by EmployeeID.",
+   "prompt": "Who handles the Austrian orders? Use scalar subqueries in SELECT.\n\nReturn: EmployeeID, LastName, austria_orders and last_austria_ship_date, for every employee. Sort by EmployeeID.\n\n• austria_orders: how many orders they took with ShipCountry 'Austria', and zero if none\n• last_austria_ship_date: the latest ShippedDate of those orders, and NULL if none",
    "hint": "",
    "check": "9 rows. Davolio has 5 Austria orders and a latest ship date of 1998-04-01. Buchanan has 0 orders and a NULL date.",
    "note": "COUNT returns zero for an empty set. MAX returns NULL when it has no dates to compare.",
@@ -3070,7 +3070,7 @@
   },
   {
    "id": "J10",
-   "prompt": "The fan-out trap. In one query, return two numbers: FreightAfterJoin, the SUM(o.Freight) after joining Orders to Order Details (LEFT JOIN), and FreightCorrect, the SUM(Freight) from Orders alone. Return: FreightAfterJoin, FreightCorrect (one row). Which is right?",
+   "prompt": "The fan-out trap. In one query, add up the freight in two ways.\n\nReturn: FreightAfterJoin, FreightCorrect (one row).\n\n• FreightAfterJoin: SUM(o.Freight) after joining Orders to Order Details (LEFT JOIN)\n• FreightCorrect: SUM(Freight) from Orders alone\n\nWhich is right?",
    "hint": "",
    "check": "About $207,306 after the join vs $64,942.69 correct.",
    "note": "Each order appears once per order line after the join, so its freight is repeated and summed several times. Freight belongs to the order: sum it at order grain.",
@@ -3130,7 +3130,7 @@
   {
    "lesson": "CO1",
    "id": "CO1.1",
-   "prompt": "For products in CategoryID 1 or 2, return ProductID, CategoryID, UnitPrice, catalog_avg_price, and category_avg_price. The first benchmark is the average UnitPrice of the whole catalog. The second is the average UnitPrice of all products in the current product’s category. Use scalar subqueries and round both benchmarks to 2 decimals. Sort by CategoryID, then ProductID.",
+   "prompt": "Is a product expensive for the whole catalog, or only for its own category? Use scalar subqueries.\n\nReturn: ProductID, CategoryID, UnitPrice, catalog_avg_price and category_avg_price, for products in CategoryID 1 or 2. Sort by CategoryID, then ProductID.\n\n• catalog_avg_price: the average UnitPrice of all products\n• category_avg_price: the average UnitPrice of all products in the same category\n\nRound both averages to 2 decimals.",
    "hint": "",
    "check": "24 rows. The catalog average is 28.87 on every row. The category averages are 37.98 for CategoryID 1 and 23.06 for CategoryID 2.",
    "note": "The catalog average repeats across both categories. The category average depends on the outer product’s CategoryID.",
@@ -3151,7 +3151,7 @@
   {
    "lesson": "CO1",
    "id": "CO1.2",
-   "prompt": "For products with CategoryID 1 or 2 and ProductID of 45 or less, find those with UnitsInStock above the average for their own category. The benchmark includes every product in the category, including product IDs above 45. Compare against the unrounded average. Return ProductID, CategoryID, UnitsInStock, and avg_category_stock rounded to 2 decimals. Sort by CategoryID, then ProductID. Use a correlated subquery to calculate the benchmark.",
+   "prompt": "Which products have more stock than is usual for their category? Use a correlated subquery for the average.\n\nReturn: ProductID, CategoryID, UnitsInStock and avg_category_stock, for products with UnitsInStock above their own category's average. Sort by CategoryID, then ProductID.\n\n• Show only products with CategoryID 1 or 2 and a ProductID of 45 or less.\n• The average still includes every product in the category, even those above 45.\n• Compare with the unrounded average, and show avg_category_stock rounded to 2 decimals.",
    "hint": "",
    "check": "4 rows. Category 1 has products 34 and 39, each against an average of 46.58 units. Category 2 has products 4 and 6, each against an average of 42.25 units.",
    "note": "Casting the stock count before AVG preserves the fractional average in SQL Server. Round the displayed value after making the comparison.",
@@ -3173,7 +3173,7 @@
   {
    "lesson": "CT1",
    "id": "CT1.1",
-   "prompt": "For orders placed in the first quarter of 1997, use one CTE to count orders by EmployeeID. Return EmployeeID and order_count for employees with at least 10 orders. Sort by order_count from highest to lowest, then EmployeeID.",
+   "prompt": "Who was busiest in the first quarter of 1997? Use one CTE to count the orders of each employee.\n\nReturn: EmployeeID and order_count, for employees with at least 10 orders placed from January through March 1997. Sort by order_count from highest to lowest, then EmployeeID.",
    "hint": "",
    "check": "4 rows. EmployeeIDs 3, 8, 4, and 1 appear in that order with 19, 19, 18, and 10 orders.",
    "note": "The CTE and the derived table expose the same employee totals to the outer query. Here the difference is where you name the totals.",
@@ -3199,7 +3199,7 @@
   {
    "lesson": "CT1",
    "id": "CT1.2",
-   "prompt": "For orders shipped to Austria, use one CTE to calculate the number of days from OrderDate to ShippedDate. Return OrderID, OrderDate, ShippedDate, and days_to_ship for orders that took more than 10 days to ship. Leave out unshipped orders. Sort by days_to_ship from longest to shortest, then OrderID.",
+   "prompt": "Which orders to Austria were slow to leave? Use one CTE to work out the days.\n\nReturn: OrderID, OrderDate, ShippedDate and days_to_ship, for orders shipped to Austria that took more than 10 days. Sort by days_to_ship from longest to shortest, then OrderID.\n\n• days_to_ship: days from OrderDate to ShippedDate\n• Leave out unshipped orders.",
    "hint": "",
    "check": "7 rows. Order 10427 took 35 days, the longest. Orders 10353 and 10489 each took 12 days and appear in that order.",
    "note": "Naming the day calculation lets the outer query use that same value in its output, filter, and sort.",
@@ -3220,7 +3220,7 @@
   {
    "lesson": "CT2",
    "id": "CT2.1",
-   "prompt": "For orders placed in January 1997, use chained CTEs to total net sales per order and then per customer. Net sales are UnitPrice × Quantity × (1 − Discount) summed across order details. Return CustomerID, order_count (orders with details), and net_sales rounded to 2 decimals. Keep customers with more than $2,500 in net sales before rounding. Sort by unrounded customer sales from highest to lowest, then CustomerID.",
+   "prompt": "Which customers spent more than $2,500 in January 1997? Chain two CTEs: net sales per order, then per customer.\n\nReturn: CustomerID, order_count and net_sales, for orders placed in January 1997. Sort by unrounded customer sales from highest to lowest, then CustomerID.\n\n• order_count: the customer's orders that have order lines\n• net_sales: the sum of UnitPrice × Quantity × (1 − Discount), rounded to 2 decimals\n\nKeep customers with more than $2,500 before rounding.",
    "hint": "",
    "check": "6 rows. SIMOB leads with 11,188.40 from one order. ERNSH has 8,467.72 from three orders.",
    "note": "The first CTE has one row per order. The second can count those rows to report the number of orders per customer.",
@@ -3242,7 +3242,7 @@
   {
    "lesson": "CT2",
    "id": "CT2.2",
-   "prompt": "For orders placed in January through March 1997, build a freight report using chained CTEs. Return order_month (the month number), ShipVia, carrier_freight, month_freight, and pct_of_month. Compare the carrier’s freight with the total freight across all carriers in the same month. Calculate the percent from unrounded totals and show NULL if the month’s freight is zero. Round both freight totals to 2 decimals and the percent to 1 decimal. Sort by order_month, then ShipVia.",
+   "prompt": "How was each month's freight split between the carriers? Build it with chained CTEs.\n\nReturn: order_month, ShipVia, carrier_freight, month_freight and pct_of_month, for orders placed in January through March 1997. Sort by order_month, then ShipVia.\n\n• order_month: the month number\n• carrier_freight: that carrier's freight in the month, rounded to 2 decimals\n• month_freight: all carriers' freight in the month, rounded to 2 decimals\n• pct_of_month: the carrier's percent of the month, rounded to 1 decimal\n\nWork out the percent from the unrounded totals, and show NULL if the month's freight is zero.",
    "hint": "",
    "check": "9 rows. January freight totals 2,238.98. Carrier 1 accounts for 1,005.11, or 44.9% of January’s total.",
    "note": "The carrier totals are grouped by month and carrier. Summing just those totals by month gives one benchmark per month to attach to each carrier row.",
@@ -3265,7 +3265,7 @@
   {
    "lesson": "CT3",
    "id": "CT3.1",
-   "prompt": "For carriers that handled orders in both July and August 1997, return ShipVia, july_freight, august_freight, and freight_change (August minus July). Use one CTE that totals freight by month and carrier, and refer to it twice in the final query. Round the three amounts to 2 decimals after calculating the change. Sort by ShipVia.",
+   "prompt": "How did each carrier's freight change from July to August 1997? Use one CTE that totals freight by month and carrier, and refer to it twice.\n\nReturn: ShipVia, july_freight, august_freight and freight_change, for carriers with orders in both months. Sort by ShipVia.\n\n• july_freight and august_freight: the carrier's total Freight in that month\n• freight_change: August minus July\n\nRound the three amounts to 2 decimals after working out the change.",
    "hint": "",
    "check": "3 rows. Carrier 2 drops from 1,412.22 in July to 626.29 in August, a change of −785.93. Carrier 3 rises by 1,353.81.",
    "note": "Each reference uses the same monthly summary. The month filters decide which row is on the July side and which is on the August side.",
@@ -3287,7 +3287,7 @@
   {
    "lesson": "CT3",
    "id": "CT3.2",
-   "prompt": "For orders placed in 1997, report countries with at least 3 late shipments. An order counts as late when ShippedDate is after RequiredDate. Return ShipCountry, late_orders, and pct_of_all_late, the country’s share of late shipments across all destinations, rounded to 1 decimal. Use a CTE with one row per country and refer to it twice to get the country counts and the overall benchmark. Sort by late_orders from most to fewest, then ShipCountry.",
+   "prompt": "Which countries get the most late shipments? Use a CTE with one row per country, and refer to it twice.\n\nReturn: ShipCountry, late_orders and pct_of_all_late, for countries with at least 3 late orders placed in 1997. Sort by late_orders from most to fewest, then ShipCountry.\n\n• late_orders: orders whose ShippedDate is after RequiredDate\n• pct_of_all_late: the country's percent of the late orders in every country, rounded to 1 decimal",
    "hint": "",
    "check": "4 rows. Germany, UK, and USA each have 4 late orders at 18.2% apiece. Brazil has 3 late orders at 13.6%. The full count is 22.",
    "note": "Compute the total from all country rows. The display cutoff belongs on the country rows in the final report, so smaller countries still count toward the benchmark.",
@@ -3309,7 +3309,7 @@
   {
    "lesson": "W1",
    "id": "W1.1",
-   "prompt": "For every order shipped to Norway, return OrderID, Freight, and the average Freight of the Norway orders, rounded to 2 decimals, on every row (avg_freight). Sort by OrderID.",
+   "prompt": "Put the average next to every order, so each one can be compared with it.\n\nReturn: OrderID, Freight and avg_freight, for every order shipped to Norway. Sort by OrderID.\n\n• avg_freight: the average Freight of the Norway orders, rounded to 2 decimals, the same on every row",
    "hint": "Filter with WHERE, then AVG(Freight) OVER (). The window only sees the rows WHERE kept.",
    "check": "6 rows; avg_freight is 45.92 on every row.",
    "note": "Compare with exercise 5.2, which used a scalar subquery over all orders. A subquery has its own FROM, so it ignores your WHERE; a window does not.",
@@ -3329,7 +3329,7 @@
   {
    "lesson": "W1",
    "id": "W1.2",
-   "prompt": "For the Condiments category (CategoryID 2), return ProductName, UnitPrice, the highest Condiments price (highest_price) and the lowest (lowest_price) on every row, and each price as a percent of the highest, rounded to 1 decimal (pct_of_highest). Sort by UnitPrice from highest to lowest, then ProductName.",
+   "prompt": "How does each condiment's price compare with the dearest one?\n\nReturn: ProductName, UnitPrice, highest_price, lowest_price and pct_of_highest, for the Condiments category (CategoryID 2). Sort by UnitPrice from highest to lowest, then ProductName.\n\n• highest_price and lowest_price: the highest and lowest Condiments price, the same on every row\n• pct_of_highest: UnitPrice as a percent of the highest, rounded to 1 decimal",
    "hint": "MAX(UnitPrice) OVER () and MIN(UnitPrice) OVER (); then 100.0 * UnitPrice / MAX(UnitPrice) OVER ().",
    "check": "12 rows; highest 43.90, lowest 10.00; Vegie-spread is at 100.0.",
    "note": "Tableau analogy: like adding WINDOW_MAX and WINDOW_MIN table calcs to a product-level view.",
@@ -3349,7 +3349,7 @@
   {
    "lesson": "W1",
    "id": "W1.3",
-   "prompt": "Return only the Produce products (CategoryID 7) priced above the Produce average: ProductName, UnitPrice and the average price rounded to 2 decimals (avg_price). Use a window function for the average. Sort by UnitPrice from highest to lowest.",
+   "prompt": "Which Produce items cost more than the average Produce item? Use a window function for the average.\n\nReturn: ProductName, UnitPrice and avg_price, only for products in CategoryID 7 priced above that average. Sort by UnitPrice from highest to lowest.\n\n• avg_price: the average price of all Produce items, rounded to 2 decimals",
    "hint": "You can't put a window function in WHERE. Calculate it in a CTE, then filter the CTE.",
    "check": "2 rows: Manjimup Dried Apples and Rössle Sauerkraut; avg_price 32.37.",
    "note": "This CTE-then-filter shape comes back in every later window lesson (first order per customer, top N per category, latest row per facility).",
@@ -3370,7 +3370,7 @@
   {
    "lesson": "W1",
    "id": "W1.4",
-   "prompt": "For orders placed in July 1996, show each order with the total freight of all July 1996 orders beside it, rounded to 2 decimals (month_freight). Sort by OrderDate, then OrderID. Return: OrderID, OrderDate, Freight, month_freight.",
+   "prompt": "Put the month's total next to every order.\n\nReturn: OrderID, OrderDate, Freight, month_freight, for orders placed in July 1996. Sort by OrderDate, then OrderID.\n\n• month_freight: the total freight of all July 1996 orders, rounded to 2 decimals, the same on every row",
    "hint": "SUM(Freight) OVER () adds up every row WHERE kept, without collapsing them.",
    "check": "22 rows; month_freight is 1288.18 on each.",
    "note": "A window total sits beside each row, so no GROUP BY is needed.",
@@ -3389,7 +3389,7 @@
   {
    "lesson": "W2",
    "id": "W2.1",
-   "prompt": "For Beverages and Condiments (CategoryID 1 and 2), return ProductName, CategoryName, UnitPrice, the average price of the product's own category rounded to 2 decimals (category_avg_price), and UnitPrice minus that average rounded to 2 decimals (diff_from_avg). Sort by CategoryName, then diff_from_avg from highest to lowest, then ProductName.",
+   "prompt": "How does each price compare with the average of its own category?\n\nReturn: ProductName, CategoryName, UnitPrice, category_avg_price and diff_from_avg, for Beverages and Condiments (CategoryID 1 and 2). Sort by CategoryName, then diff_from_avg from highest to lowest, then ProductName.\n\n• category_avg_price: the average price of the product's own category\n• diff_from_avg: UnitPrice minus that average\n\nRound both to 2 decimals.",
    "hint": "Join Products to Categories, then AVG(p.UnitPrice) OVER (PARTITION BY p.CategoryID).",
    "check": "24 rows; Beverages average 37.98, Condiments average 23.06. Côte de Blaye is +225.52.",
    "note": "Tableau analogy: {FIXED [Category] : AVG([Unit Price])} gives the same numbers here. The difference: a FIXED LOD ignores dimension filters, while the window only sees rows that survived WHERE.",
@@ -3409,7 +3409,7 @@
   {
    "lesson": "W2",
    "id": "W2.2",
-   "prompt": "For each order year and employee, return order_year, EmployeeID, the number of orders (orders), and that employee's share of all orders placed in the same year as a percent rounded to 1 decimal (pct_of_year). Sort by order_year, then EmployeeID.",
+   "prompt": "What part of each year's orders did each employee take?\n\nReturn: order_year, EmployeeID, orders and pct_of_year, one row for each year and employee. Sort by order_year, then EmployeeID.\n\n• orders: the number of orders they took that year\n• pct_of_year: their percent of all orders placed that year, rounded to 1 decimal",
    "hint": "Count orders per year and employee in a CTE first. Then divide by SUM(orders) OVER (PARTITION BY order_year). Use 100.0, not 100.",
    "check": "27 rows (9 employees × 3 years). In 1997 EmployeeID 4 has 81 orders, 19.9% of the year. Each year's percents add up to about 100.",
    "note": "The second solution skips the CTE: SUM(COUNT(*)) OVER (...) works because windows are worked out after GROUP BY. Lesson 6 explains why.",
@@ -3435,7 +3435,7 @@
   {
    "lesson": "W2",
    "id": "W2.3",
-   "prompt": "Find orders whose Freight is more than 4 times the average Freight of that customer's orders. Return CustomerID, OrderID, Freight and the customer's average Freight rounded to 2 decimals (cust_avg_freight). Sort by CustomerID, then OrderID.",
+   "prompt": "Which orders had unusually high freight for that customer?\n\nReturn: CustomerID, OrderID, Freight and cust_avg_freight, for orders whose Freight is more than 4 times that customer's average. Sort by CustomerID, then OrderID.\n\n• cust_avg_freight: the average Freight of that customer's orders, rounded to 2 decimals",
    "hint": "In a CTE, add AVG(Freight) OVER (PARTITION BY CustomerID). Filter in the outer query; compare with the unrounded average.",
    "check": "20 rows. GREAL order 10816 has freight 719.78 against an average of 98.87.",
    "note": "Same question as D5 (correlated subquery), but a window computes each average once per customer instead of once per order.",
@@ -3456,7 +3456,7 @@
   {
    "lesson": "W3",
    "id": "W3.1",
-   "prompt": "Rank ship countries by their number of orders. Return ShipCountry, orders, country_rank (RANK, 1 = most orders) and country_dense_rank (DENSE_RANK). Sort by orders from most to fewest, then ShipCountry.",
+   "prompt": "Rank ship countries by their number of orders, in two ways.\n\nReturn: ShipCountry, orders, country_rank and country_dense_rank. Sort by orders from most to fewest, then ShipCountry.\n\n• orders: the number of orders\n• country_rank: use RANK, where 1 is the most orders\n• country_dense_rank: the same with DENSE_RANK",
    "hint": "GROUP BY ShipCountry, then RANK() OVER (ORDER BY COUNT(*) DESC). The window runs after grouping, so it can rank the counts.",
    "check": "21 rows. Germany and USA share rank 1; Brazil is RANK 3 but DENSE_RANK 2. Norway is last: RANK 21, DENSE_RANK 17.",
    "note": "Tableau analogy: RANK() vs RANK_DENSE() table calcs, with Compute Using set to Ship Country.",
@@ -3477,7 +3477,7 @@
   {
    "lesson": "W3",
    "id": "W3.2",
-   "prompt": "For orders shipped to Germany, return each customer's first order: CustomerID, OrderID and OrderDate. If a customer placed two orders on their first day, keep the lower OrderID. Use ROW_NUMBER. Sort by CustomerID.",
+   "prompt": "What was each German customer's first order? Use ROW_NUMBER.\n\nReturn: CustomerID, OrderID and OrderDate, one row per customer, for orders shipped to Germany. Sort by CustomerID.\n\n• If a customer placed two orders on their first day, keep the lower OrderID.",
    "hint": "ROW_NUMBER() OVER (PARTITION BY CustomerID ORDER BY OrderDate, OrderID) in a CTE, then keep rn = 1.",
    "check": "11 rows. ALFKI starts with order 10643 on 1997-08-25.",
    "note": "This \"keep row 1 per group\" shape is how you pick the latest snapshot per facility at work.",
@@ -3498,7 +3498,7 @@
   {
    "lesson": "CT4",
    "id": "CT4.1",
-   "prompt": "For orders to France and Germany placed in October through December 1997, find the two customers with the highest net sales in each ShipCountry. Net sales are UnitPrice × Quantity × (1 − Discount) summed across order details. Build the report using chained CTEs. Rank by unrounded net sales, break ties by CustomerID, and return ShipCountry, CustomerID, net_sales rounded to 2 decimals, and customer_rank (1 is highest). Sort by ShipCountry, then customer_rank.",
+   "prompt": "Who were the two best customers in France, and in Germany, at the end of 1997? Build it with chained CTEs.\n\nReturn: ShipCountry, CustomerID, net_sales and customer_rank, for orders to France and Germany placed in October through December 1997. Sort by ShipCountry, then customer_rank.\n\n• net_sales: the sum of UnitPrice × Quantity × (1 − Discount), rounded to 2 decimals\n• customer_rank: 1 is the highest in that country\n\nRank by unrounded net sales, and break ties by CustomerID. Keep ranks 1 and 2.",
    "hint": "",
    "check": "4 rows. FOLIG leads France at 4,303.00, and QUICK leads Germany at 22,690.58. BONAP and KOENE take second place in their destinations.",
    "note": "One row per destination and customer is the input to the rank. The final filter keeps the top two rows from each destination.",
@@ -3521,7 +3521,7 @@
   {
    "lesson": "CT4",
    "id": "CT4.2",
-   "prompt": "For orders placed in 1997, find each carrier’s two busiest month ranks based on number of orders. Months with the same count share a rank, and the next distinct count gets the next consecutive rank. Use chained CTEs. Return ShipVia, order_month (the month number), order_count, and month_rank (1 is busiest). Sort by ShipVia, month_rank, then order_month.",
+   "prompt": "Which months kept each carrier busiest in 1997? Use chained CTEs.\n\nReturn: ShipVia, order_month, order_count and month_rank, for orders placed in 1997. Sort by ShipVia, month_rank, then order_month.\n\n• order_month: the month number\n• order_count: the carrier's orders in that month\n• month_rank: 1 is the busiest month for that carrier\n\nKeep ranks 1 and 2. Months with the same count share a rank, and the next count gets the next number, with no gaps.",
    "hint": "",
    "check": "7 rows. Carrier 1 has rank 1 in December with 16 orders. January and September share rank 2 at 14 orders each.",
    "note": "DENSE_RANK gives the same position to months with equal counts and keeps the ranks consecutive. More than two months can qualify for a carrier.",
@@ -3544,7 +3544,7 @@
   {
    "lesson": "W4",
    "id": "W4.1",
-   "prompt": "For orders placed in July 1996, return OrderID, OrderDate, Freight and a running total of Freight in date order, rounded to 2 decimals (running_freight). When two orders share a date, the lower OrderID comes first and the total grows one order at a time. Sort by OrderDate, then OrderID.",
+   "prompt": "Watch the freight bill grow through July 1996, one order at a time.\n\nReturn: OrderID, OrderDate, Freight and running_freight, for orders placed in July 1996. Sort by OrderDate, then OrderID.\n\n• running_freight: a running total of Freight in date order, rounded to 2 decimals\n• When two orders share a date, the lower OrderID comes first, and each order still adds on its own row.",
    "hint": "SUM(Freight) OVER (ORDER BY OrderDate, OrderID ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW). Without ROWS, both orders on 1996-07-08 would show the same total.",
    "check": "22 rows. Order 10250 shows 109.82 and order 10251 shows 151.16; the month ends at 1288.18.",
    "note": "SQL Server tip: write ROWS explicitly for running totals. The default (RANGE) treats tied rows as one step and is slower.",
@@ -3564,7 +3564,7 @@
   {
    "lesson": "W4",
    "id": "W4.2",
-   "prompt": "For every month in the data, return order_year, order_month, net_sales (sum of UnitPrice * Quantity * (1 - Discount)), ytd_sales (a running total that restarts each January) and moving_avg_3m (the average of this month and the two before it, crossing year boundaries; the very first months average over fewer months). Round the three money columns to 2 decimals. Sort by order_year, then order_month.",
+   "prompt": "Show each month's sales with a year-to-date total and a smoother 3-month average.\n\nReturn: order_year, order_month, net_sales, ytd_sales and moving_avg_3m, for every month in the data. Sort by order_year, then order_month.\n\n• net_sales: the sum of UnitPrice * Quantity * (1 - Discount)\n• ytd_sales: a running total that restarts each January\n• moving_avg_3m: the average of this month and the two before it, even across a new year\n\nThe very first months have fewer than three to average, and that is fine. Round the three money columns to 2 decimals.",
    "hint": "Monthly totals in a CTE first. Then SUM(net_sales) OVER (PARTITION BY order_year ORDER BY order_month ROWS UNBOUNDED PRECEDING) and AVG(net_sales) OVER (ORDER BY order_year, order_month ROWS BETWEEN 2 PRECEDING AND CURRENT ROW). Round only in the final SELECT.",
    "check": "23 rows. 1997 ends with ytd_sales 617085.20. January 1998 starts again at 94222.11, while its moving average (69718.12) still includes Nov and Dec 1997.",
    "note": "May 1998 looks like a crash, but the data stops on 1998-05-06. Always check whether the last period is complete.",
@@ -3588,7 +3588,7 @@
   {
    "lesson": "W4",
    "id": "W4.3",
-   "prompt": "For orders placed in July 1996, show a running total of Freight that starts again for each employee, rounded to 2 decimals (running_freight). Within an employee go by OrderDate; if two share a date, the lower OrderID comes first and the total grows one order at a time. Sort by EmployeeID, OrderDate, OrderID. Return: EmployeeID, OrderID, OrderDate, Freight, running_freight.",
+   "prompt": "Watch each employee's freight grow through July 1996.\n\nReturn: EmployeeID, OrderID, OrderDate, Freight, running_freight, for orders placed in July 1996. Sort by EmployeeID, OrderDate, OrderID.\n\n• running_freight: a running total of Freight that starts again for each employee, rounded to 2 decimals\n• For each employee, go by OrderDate. If two orders share a date, the lower OrderID comes first, and each order still adds on its own row.",
    "hint": "Keep your running total and add PARTITION BY EmployeeID inside OVER.",
    "check": "22 rows. The total restarts whenever EmployeeID changes.",
    "note": "PARTITION BY restarts the window for each group and keeps every row.",
@@ -3608,7 +3608,7 @@
   {
    "lesson": "W5",
    "id": "W5.1",
-   "prompt": "For every month in the data, return order_year, order_month, net_sales (sum of UnitPrice * Quantity * (1 - Discount)), the previous month's net sales (prev_month_sales) and the percent change from the previous month (pct_change = 100 × (net_sales − prev) / prev). Round sales to 2 decimals and pct_change to 1 decimal. The first month has NULL in both new columns. Sort by order_year, then order_month.",
+   "prompt": "How did sales move from one month to the next?\n\nReturn: order_year, order_month, net_sales, prev_month_sales and pct_change, for every month in the data. Sort by order_year, then order_month.\n\n• net_sales: the sum of UnitPrice * Quantity * (1 - Discount), rounded to 2 decimals\n• prev_month_sales: net sales of the month before, rounded to 2 decimals\n• pct_change: 100 × (this month − month before) / month before, rounded to 1 decimal\n\nThe first month has nothing before it, so both new columns are NULL.",
    "hint": "Monthly totals in a CTE, then LAG(net_sales) OVER (ORDER BY order_year, order_month). Divide with NULLIF(prev, 0) so a zero month can never break the query.",
    "check": "23 rows. July 1996 has NULLs; January 1998 is up 32.0% on December 1997; May 1998 is down 85.2% (a partial month).",
    "note": "Tableau analogy: the 'Percent Difference From > Previous' quick table calc, i.e. LOOKUP(SUM([Sales]), -1).",
@@ -3630,7 +3630,7 @@
   {
    "lesson": "W5",
    "id": "W5.2",
-   "prompt": "Find every time a customer went more than 300 days between two orders. Return CustomerID, OrderID (the order that ended the gap), OrderDate, prev_order_date and days_since_prev. Order each customer's orders by OrderDate, then OrderID. Sort the result by days_since_prev from longest to shortest, then CustomerID.",
+   "prompt": "Which customers went quiet for more than 300 days between two orders?\n\nReturn: CustomerID, OrderID, OrderDate, prev_order_date and days_since_prev, one row for each such gap. Sort by days_since_prev from longest to shortest, then CustomerID.\n\n• OrderID and OrderDate: the order that ended the gap\n• prev_order_date: the date of that customer's order before it\n• days_since_prev: the days between the two\n\nPut each customer's orders in line by OrderDate, then OrderID.",
    "hint": "In a CTE: LAG(OrderDate) OVER (PARTITION BY CustomerID ORDER BY OrderDate, OrderID), then DATEDIFF(day, prev_order_date, OrderDate). Filter > 300 outside.",
    "check": "14 rows. ROMEY waited 532 days (1996-09-16 to 1998-03-02).",
    "note": "Without PARTITION BY CustomerID the \"previous order\" would often belong to a different customer. At work this is the same shape as finding facilities that went quiet and came back.",
@@ -3652,7 +3652,7 @@
   {
    "lesson": "W6",
    "id": "W6.1",
-   "prompt": "For each ship country, return ShipCountry, its number of orders (orders) and its share of all orders as a percent rounded to 1 decimal (pct_of_orders). Use a window function, not a subquery. Sort by orders from most to fewest, then ShipCountry.",
+   "prompt": "What part of all orders goes to each ship country? Use a window function, not a subquery.\n\nReturn: ShipCountry, orders and pct_of_orders. Sort by orders from most to fewest, then ShipCountry.\n\n• orders: the number of orders\n• pct_of_orders: the country's percent of all orders, rounded to 1 decimal",
    "hint": "100.0 * COUNT(*) / SUM(COUNT(*)) OVER (). The inner COUNT(*) is the group count; the outer SUM ... OVER () adds up all the group counts.",
    "check": "21 rows. Germany and USA are 14.7% each; Norway is 0.7%.",
    "note": "Tableau analogy: a Percent of Total quick table calc on a bar chart of countries.",
@@ -3673,7 +3673,7 @@
   {
    "lesson": "W6",
    "id": "W6.2",
-   "prompt": "Find the 3 products with the highest net revenue (sum of UnitPrice * Quantity * (1 - Discount) from Order Details) in each category. Return CategoryName, ProductName, net_revenue rounded to 2 decimals and rank_in_category (1 = highest; use ROW_NUMBER and break ties by ProductName). Sort by CategoryName, then rank_in_category.",
+   "prompt": "What are the 3 best-selling products in each category?\n\nReturn: CategoryName, ProductName, net_revenue and rank_in_category. Sort by CategoryName, then rank_in_category.\n\n• net_revenue: the sum of UnitPrice * Quantity * (1 - Discount) from Order Details, rounded to 2 decimals\n• rank_in_category: 1 is the highest. Use ROW_NUMBER, and break ties by ProductName.",
    "hint": "CTE 1: revenue per product with its category. CTE 2: ROW_NUMBER() OVER (PARTITION BY CategoryName ORDER BY revenue DESC, ProductName). Outer query: WHERE rank_in_category <= 3.",
    "check": "24 rows (8 categories × 3). Beverages is led by Côte de Blaye at 141396.73.",
    "note": "Swap ROW_NUMBER for RANK if tied products should both make the list; then a category can return more than 3 rows.",
@@ -3696,7 +3696,7 @@
   {
    "lesson": "W6",
    "id": "W6.3",
-   "prompt": "For each category, return CategoryName, the category's net revenue (category_revenue, rounded to 2 decimals), its share of all revenue as a percent rounded to 1 decimal (pct_of_total), and the name of its highest-revenue product (top_product). Net revenue is UnitPrice * Quantity * (1 - Discount). Sort by category_revenue from highest to lowest.",
+   "prompt": "Which categories bring in the money, and what is the star of each?\n\nReturn: CategoryName, category_revenue, pct_of_total and top_product, one row per category. Sort by category_revenue from highest to lowest.\n\n• category_revenue: the category's net revenue, rounded to 2 decimals\n• pct_of_total: its percent of all revenue, rounded to 1 decimal\n• top_product: the name of its highest-revenue product\n\nNet revenue is the sum of UnitPrice * Quantity * (1 - Discount).",
    "hint": "Start from revenue per product. Add SUM(revenue) OVER (PARTITION BY CategoryName), SUM(revenue) OVER () and ROW_NUMBER() OVER (PARTITION BY CategoryName ORDER BY revenue DESC, ProductName). Keep row 1 per category.",
    "check": "8 rows. Beverages leads with 267868.18 (21.2%) and Côte de Blaye; Grains/Cereals is last at 7.6%.",
    "note": "Three windows with three different scopes in one SELECT: per category, whole table, and a numbering within category. This is the shape of a typical one-page summary table.",
@@ -3719,7 +3719,7 @@
   {
    "lesson": "CK1",
    "id": "CK1.1",
-   "prompt": "The warehouse wants to pack together any 1998 orders that one customer placed on the same day, and needs every order number involved.\n\nReturn: CustomerID, OrderDate and OrderID, for each order in dbo.Orders with an OrderDate in 1998 whose CustomerID placed at least one other order that same day. Sort by CustomerID, then OrderID.",
+   "prompt": "The warehouse wants to pack together any 1998 orders that one customer placed on the same day, and needs every order number involved.\n\nReturn: CustomerID, OrderDate and OrderID, one row per order, from dbo.Orders. Sort by CustomerID, then OrderID.\n\n• Look only at orders with an OrderDate in 1998.\n• Keep an order if the same customer placed at least one other order that day.",
    "hint": "You need to know how many share a customer and a day, without losing the separate orders.",
    "check": "6 orders from 3 customers.",
    "note": "A count over each customer and day keeps every order visible.",
@@ -3740,7 +3740,7 @@
   {
    "lesson": "CK1",
    "id": "CK1.2",
-   "prompt": "The Brazil rep is planning one visit in each city to start with.\n\nReturn: City, CustomerID and CompanyName, one row for each City of dbo.Customers where Country is 'Brazil': the customer whose CustomerID comes first in A to Z order. Sort by City.",
+   "prompt": "The Brazil rep is planning one visit in each city to start with.\n\nReturn: City, CustomerID and CompanyName, one row for each City in dbo.Customers where Country is 'Brazil'. Sort by City.\n\n• If a city has several customers, keep the one whose CustomerID comes first in A to Z order.",
    "hint": "Several customers can share a city. Decide what order puts the one you want first.",
    "check": "4 cities.",
    "note": "Number inside each city, keep number 1.",
@@ -3761,7 +3761,7 @@
   {
    "lesson": "CK1",
    "id": "CK1.3",
-   "prompt": "A courier contract in France is cheaper where the company has more than one business partner in a city.\n\nReturn: City and Companies (how many customers and suppliers together), for cities of dbo.Customers and dbo.Suppliers where Country is 'France' and the total is more than 1. Sort by City.",
+   "prompt": "A courier contract in France is cheaper where the company has more than one business partner in a city.\n\nReturn: City and Companies, for cities in France where the total is more than 1. Sort by City.\n\n• Companies: how many customers and suppliers there are together, from dbo.Customers and dbo.Suppliers",
    "hint": "The companies live in two tables. Get them into one list first, and think about which kind of stacking keeps them all.",
    "check": "2 cities: Nantes and Paris.",
    "note": "UNION would have removed the very repeats you are counting.",
@@ -3782,7 +3782,7 @@
   {
    "lesson": "CK2",
    "id": "CK2.1",
-   "prompt": "Before a sales report goes out, the controller wants proof of what the join to order lines does to 1997 freight.\n\nReturn: two rows with Step, RowsCounted and Freight, for orders with an OrderDate in 1997. One row has Step 'Before join' (dbo.Orders alone), one has Step 'After join' (inner joined to dbo.[Order Details] on OrderID). Sort by Step.",
+   "prompt": "Before a sales report goes out, the controller wants proof of what the join to order lines does to 1997 freight.\n\nReturn: Step, RowsCounted and Freight, two rows, for orders with an OrderDate in 1997. Sort by Step.\n\n• Step 'Before join': the rows and total Freight of dbo.Orders alone\n• Step 'After join': the same after an inner join to dbo.[Order Details] on OrderID",
    "hint": "Ask the same two things twice, once with the join and once without.",
    "check": "2 rows. Before the join there are 408 orders.",
    "note": "A difference between the rows is the doubling to fix.",
@@ -3802,7 +3802,7 @@
   {
    "lesson": "CK2",
    "id": "CK2.2",
-   "prompt": "A regional manager needs sales and freight side by side for Austria, Norway and Portugal, and the freight must match the order table.\n\nReturn: ShipCountry, Orders (number of orders), Sales (UnitPrice x Quantity x (1 - Discount), rounded to 2 decimals) and Freight (sum of Freight), for orders in dbo.Orders with a ShipCountry of 'Austria', 'Norway' or 'Portugal' and an OrderDate in 1997, using dbo.[Order Details] for Sales. Sort by ShipCountry.",
+   "prompt": "A regional manager needs sales and freight side by side for Austria, Norway and Portugal, and the freight must match the order table.\n\nReturn: ShipCountry, Orders, Sales and Freight, for orders with an OrderDate in 1997 and a ShipCountry of 'Austria', 'Norway' or 'Portugal'. Sort by ShipCountry.\n\n• Orders: the number of orders\n• Sales: UnitPrice x Quantity x (1 - Discount) from dbo.[Order Details], added up and rounded to 2 decimals\n• Freight: the sum of Freight from dbo.Orders, each order counted once",
    "hint": "Freight belongs to the order and sales to its lines. What should one row be when you add them up?",
    "check": "3 countries.",
    "note": "Bring the lines to one row per order before joining.",
@@ -3823,7 +3823,7 @@
   {
    "lesson": "CK2",
    "id": "CK2.3",
-   "prompt": "Marketing's last regional count did not add up to the customer total, because rows with no region were left out.\n\nReturn: Region (shown as 'No region' where Region is NULL) and Customers (how many), from dbo.Customers. Sort by Customers, largest first, then Region.",
+   "prompt": "Marketing's last regional count did not add up to the customer total, because rows with no region were left out.\n\nReturn: Region and Customers, from dbo.Customers. Sort by Customers, largest first, then Region.\n\n• Region: show 'No region' where it is NULL\n• Customers: how many",
    "hint": "Empty values still form a group. Give it a name, and check the counts add to the whole table.",
    "check": "The counts add to 91. 60 have no region.",
    "note": "Every customer lands in exactly one row.",
@@ -3844,7 +3844,7 @@
   {
    "lesson": "CO2",
    "id": "CO2.1",
-   "prompt": "For each customer who had an order shipped to France in 1998, return their orders on their latest such order date. Keep every order on a tied latest date. Use a correlated subquery. Return CustomerID, OrderID, and OrderDate. Sort by CustomerID, then OrderID.",
+   "prompt": "What did each customer order on the last day they had something shipped to France in 1998? Use a correlated subquery.\n\nReturn: CustomerID, OrderID and OrderDate. Sort by CustomerID, then OrderID.\n\n• Count only orders shipped to France and placed in 1998.\n• Keep each customer's latest OrderDate. If several orders share that date, keep them all.",
    "hint": "",
    "check": "9 rows across 8 customers. LACOR appears twice on 1998-03-24, with OrderIDs 10972 and 10973.",
    "note": "Matching the maximum date keeps all orders placed on that date. The date alone can identify several rows.",
@@ -3866,7 +3866,7 @@
   {
    "lesson": "CO2",
    "id": "CO2.2",
-   "prompt": "For each customer who had an order shipped to France in 1998, return one row for their latest such order. If two orders share the latest date, keep the lower OrderID. Return CustomerID, OrderID, and OrderDate. Sort by CustomerID. Use a correlated subquery.",
+   "prompt": "What is the latest order each customer had shipped to France in 1998? Use a correlated subquery.\n\nReturn: CustomerID, OrderID and OrderDate, one row per customer. Sort by CustomerID.\n\n• Count only orders shipped to France and placed in 1998.\n• If two orders share the latest date, keep the lower OrderID.",
    "hint": "",
    "check": "8 rows, one per customer. LACOR keeps order 10972 on 1998-03-24. BONAP has the most recent order in the report, 11076 on 1998-05-06.",
    "note": "A candidate loses its place when a peer is newer or has a lower OrderID on the same date. The remaining row is the one to report.",
@@ -3888,7 +3888,7 @@
   {
    "lesson": "CO3",
    "id": "CO3.1",
-   "prompt": "For products with CategoryID 1 or 2 and ProductID of 45 or less, find those with UnitsInStock above the average for their own category. The benchmark includes every product in the category, including product IDs above 45. Compare against the unrounded average. Return ProductID, CategoryID, UnitsInStock, and avg_category_stock rounded to 2 decimals. Sort by CategoryID, then ProductID. Find the same result as CO1.2 by joining to grouped category averages.",
+   "prompt": "Which products have more stock than is usual for their category? Find the same result as CO1.2 by joining to grouped category averages.\n\nReturn: ProductID, CategoryID, UnitsInStock and avg_category_stock, for products with UnitsInStock above their own category's average. Sort by CategoryID, then ProductID.\n\n• Show only products with CategoryID 1 or 2 and a ProductID of 45 or less.\n• The average still includes every product in the category, even those above 45.\n• Compare with the unrounded average, and show avg_category_stock rounded to 2 decimals.",
    "hint": "",
    "check": "4 rows. Category 1 has products 34 and 39, each against an average of 46.58 units. Category 2 has products 4 and 6, each against an average of 42.25 units.",
    "note": "The grouping produces one row for each CategoryID. The join can attach that value to every product without duplicating products.",
@@ -3910,7 +3910,7 @@
   {
    "lesson": "CO3",
    "id": "CO3.2",
-   "prompt": "For each customer who had an order shipped to France in 1998, return one row for their latest such order. If two orders share the latest date, keep the lower OrderID. Return CustomerID, OrderID, and OrderDate. Sort by CustomerID. Find the same result as CO2.2 by joining to each customer’s latest date.",
+   "prompt": "What is the latest order each customer had shipped to France in 1998? Find the same result as CO2.2 by joining to each customer’s latest date.\n\nReturn: CustomerID, OrderID and OrderDate, one row per customer. Sort by CustomerID.\n\n• Count only orders shipped to France and placed in 1998.\n• If two orders share the latest date, keep the lower OrderID.",
    "hint": "",
    "check": "8 rows, one per customer. LACOR keeps order 10972 on 1998-03-24. BONAP has the most recent order in the report, 11076 on 1998-05-06.",
    "note": "Choose the lowest ID only among orders on the latest date. Taking MAX(OrderDate) and MIN(OrderID) over the same unfiltered group can mix two different orders.",
@@ -3933,7 +3933,7 @@
   {
    "lesson": "CO4",
    "id": "CO4.1",
-   "prompt": "For products with CategoryID 1 or 2 and ProductID of 45 or less, find those with UnitsInStock above the average for their own category. The benchmark includes every product in the category, including product IDs above 45. Compare against the unrounded average. Return ProductID, CategoryID, UnitsInStock, and avg_category_stock rounded to 2 decimals. Sort by CategoryID, then ProductID. Find the same result as CO1.2 using a window function.",
+   "prompt": "Which products have more stock than is usual for their category? Find the same result as CO1.2 using a window function.\n\nReturn: ProductID, CategoryID, UnitsInStock and avg_category_stock, for products with UnitsInStock above their own category's average. Sort by CategoryID, then ProductID.\n\n• Show only products with CategoryID 1 or 2 and a ProductID of 45 or less.\n• The average still includes every product in the category, even those above 45.\n• Compare with the unrounded average, and show avg_category_stock rounded to 2 decimals.",
    "hint": "",
    "check": "4 rows. Category 1 has products 34 and 39, each against an average of 46.58 units. Category 2 has products 4 and 6, each against an average of 42.25 units.",
    "note": "Keep IDs above 45 in the window calculation. Filtering them out first would change the average for their categories.",
@@ -3955,7 +3955,7 @@
   {
    "lesson": "CO4",
    "id": "CO4.2",
-   "prompt": "For each customer who had an order shipped to France in 1998, return one row for their latest such order. If two orders share the latest date, keep the lower OrderID. Return CustomerID, OrderID, and OrderDate. Sort by CustomerID. Find the same result as CO2.2 using ROW_NUMBER.",
+   "prompt": "What is the latest order each customer had shipped to France in 1998? Find the same result as CO2.2 using ROW_NUMBER.\n\nReturn: CustomerID, OrderID and OrderDate, one row per customer. Sort by CustomerID.\n\n• Count only orders shipped to France and placed in 1998.\n• If two orders share the latest date, keep the lower OrderID.",
    "hint": "",
    "check": "8 rows, one per customer. LACOR keeps order 10972 on 1998-03-24. BONAP has the most recent order in the report, 11076 on 1998-05-06.",
    "note": "Sorting by date and ID inside the window gives a clear winner. The final ORDER BY sorts those winners for the report.",
@@ -3978,7 +3978,7 @@
   {
    "lesson": "AN1",
    "id": "AN1.1",
-   "prompt": "The sales director wants to invite the top quarter of 1997 buyers to a tasting.\n\nReturn: CustomerID and Spend (UnitPrice x Quantity x (1 - Discount) over 1997 orders, rounded to 2 decimals), for the customers in the first of four equal groups by Spend, highest first (ties by CustomerID). Only customers with a 1997 order are ranked. Use dbo.Orders and dbo.[Order Details]. Sort by Spend, highest first.",
+   "prompt": "The sales director wants to invite the top quarter of 1997 buyers to a tasting.\n\nReturn: CustomerID and Spend, for the customers in the top quarter. Sort by Spend, highest first.\n\n• Spend: UnitPrice x Quantity x (1 - Discount), added up over the customer's 1997 orders and rounded to 2 decimals\n• The top quarter: cut the customers into four equal groups by Spend, highest first (ties by CustomerID), and keep the first group.\n\nOnly customers with a 1997 order are ranked. Use dbo.Orders and dbo.[Order Details].",
    "hint": "Get one total per customer before you cut the list into groups.",
    "check": "22 customers.",
    "note": "NTILE runs over one row per customer.",
@@ -4000,7 +4000,7 @@
   {
    "lesson": "AN1",
    "id": "AN1.2",
-   "prompt": "A pricing analyst says averages are pulled up by a few dear products and wants the middle price instead.\n\nReturn: CategoryID and MedianPrice (the middle UnitPrice, or the average of the two middle ones), from dbo.Products, for CategoryID 1, 4 and 8. Sort by CategoryID.",
+   "prompt": "A pricing analyst says averages are pulled up by a few expensive products and wants the middle price instead.\n\nReturn: CategoryID and MedianPrice, from dbo.Products, for CategoryID 1, 4 and 8. Sort by CategoryID.\n\n• MedianPrice: the middle UnitPrice, or the average of the two middle ones",
    "hint": "The middle depends on how many products each category has.",
    "check": "3 categories.",
    "note": "Number and count inside each category, then average the middle rows.",
@@ -4021,7 +4021,7 @@
   {
    "lesson": "AN1",
    "id": "AN1.3",
-   "prompt": "The account manager for ERNSH wants to see how unusual each 1997 freight charge was among that customer's own orders.\n\nReturn: OrderID, Freight and PctRank (PERCENT_RANK of Freight, lowest is 0, rounded to 2 decimals), from dbo.Orders, for CustomerID 'ERNSH' and OrderDate in 1997. Sort by Freight, then OrderID.",
+   "prompt": "The account manager for ERNSH wants to see how unusual each 1997 freight charge was among that customer's own orders.\n\nReturn: OrderID, Freight and PctRank, from dbo.Orders, for CustomerID 'ERNSH' and OrderDate in 1997. Sort by Freight, then OrderID.\n\n• PctRank: the PERCENT_RANK of Freight, where the lowest is 0, rounded to 2 decimals",
    "hint": "Only this customer's 1997 orders should be in the comparison.",
    "check": "15 orders; the smallest has 0 and the largest 1.",
    "note": "The filter comes first, so the rank is among these orders only.",
@@ -4042,7 +4042,7 @@
   {
    "lesson": "AN2",
    "id": "AN2.1",
-   "prompt": "A sales manager is looking at how steadily people have been working since April 1998.\n\nReturn: EmployeeID and LongestRun (the most calendar days in a row with at least one order), from dbo.Orders, for OrderDate on or after '1998-04-01'. Sort by EmployeeID.",
+   "prompt": "A sales manager is looking at how steadily people have been working since April 1998.\n\nReturn: EmployeeID and LongestRun, from dbo.Orders, for OrderDate on or after '1998-04-01'. Sort by EmployeeID.\n\n• LongestRun: the most calendar days in a row with at least one order",
    "hint": "Each employee has their own runs. Find the runs first, then pick the longest.",
    "check": "9 employees.",
    "note": "Partition the numbering by employee, group into runs, then take the MAX.",
@@ -4064,7 +4064,7 @@
   {
    "lesson": "AN2",
    "id": "AN2.2",
-   "prompt": "The dock lead wants the stretches in April 1998 when something shipped two or more days running.\n\nReturn: FirstDay, LastDay and Days, one row for each run of at least 2 calendar days with an order shipped (ShippedDate), in dbo.Orders. Sort by FirstDay.",
+   "prompt": "The dock lead wants the stretches in April 1998 when something shipped two or more days running.\n\nReturn: FirstDay, LastDay and Days, one row for each stretch, from dbo.Orders. Sort by FirstDay.\n\n• A stretch is at least 2 calendar days in a row, each with a ShippedDate in April 1998.\n• Days: how many days it lasted",
    "hint": "Many orders can leave on one day. What should one row be before you look for runs?",
    "check": "Each row is a run of two days or more.",
    "note": "Distinct days, number them, group, then keep runs of 2 or more.",
@@ -4086,7 +4086,7 @@
   {
    "lesson": "AN2",
    "id": "AN2.3",
-   "prompt": "Customer service wants to know the longest quiet spell for HUNGO in 1998, and starts with the gap before every order.\n\nReturn: OrderID, OrderDate and DaysSince (days since the previous 1998 order; NULL for the first), from dbo.Orders, for CustomerID 'HUNGO' and OrderDate on or after '1998-01-01'. Sort by OrderDate, then OrderID.",
+   "prompt": "Customer service wants to know the longest quiet spell for HUNGO in 1998, and starts with the gap before every order.\n\nReturn: OrderID, OrderDate and DaysSince, from dbo.Orders, for CustomerID 'HUNGO' and OrderDate on or after '1998-01-01'. Sort by OrderDate, then OrderID.\n\n• DaysSince: days since the customer's previous 1998 order, and NULL for the first one",
    "hint": "Each row needs a date from the row before it.",
    "check": "The first row has NULL.",
    "note": "LAG reads the previous date; DATEDIFF measures the gap.",
@@ -4106,7 +4106,7 @@
   {
    "lesson": "AN3",
    "id": "AN3.1",
-   "prompt": "Marketing wants to know which customers first ordered in 1997 and whether each one returned.\n\nReturn: CustomerID, FirstOrder and CameBack (1 if there is an order on a later date than the first, otherwise 0), from dbo.Orders, for customers whose first order was in 1997. Sort by CustomerID.",
+   "prompt": "Marketing wants to know which customers first ordered in 1997 and whether each one returned.\n\nReturn: CustomerID, FirstOrder and CameBack, from dbo.Orders, for customers whose first order was in 1997. Sort by CustomerID.\n\n• FirstOrder: the date of their first order\n• CameBack: 1 if they have an order on a later date, otherwise 0",
    "hint": "The year test is about each customer's first order, not about every order.",
    "check": "One row per customer who started in 1997.",
    "note": "HAVING on MIN tests the first order.",
@@ -4128,7 +4128,7 @@
   {
    "lesson": "AN3",
    "id": "AN3.2",
-   "prompt": "The UK manager wants to know how long new customers take to order a second time.\n\nReturn: CustomerID, FirstOrder, SecondOrder and DaysToSecond, for customers whose Country is 'UK' and who have at least two orders, from dbo.Customers and dbo.Orders. Order the orders by OrderDate, then OrderID. Sort by CustomerID.",
+   "prompt": "The UK manager wants to know how long new customers take to order a second time.\n\nReturn: CustomerID, FirstOrder, SecondOrder and DaysToSecond, for customers whose Country is 'UK' and who have at least two orders. Sort by CustomerID.\n\n• FirstOrder and SecondOrder: the dates of their first two orders, going by OrderDate, then OrderID\n• DaysToSecond: the days between them\n\nUse dbo.Customers and dbo.Orders.",
    "hint": "First and second are positions in each customer's own history.",
    "check": "7 customers.",
    "note": "Number the orders per customer, then put number 1 beside number 2.",
@@ -4150,7 +4150,7 @@
   {
    "lesson": "AN3",
    "id": "AN3.3",
-   "prompt": "Finance wants to see whether customers who started between April and December 1997 were still buying in 1998.\n\nReturn: FirstMonth (the first day of the month of the first order), NewCustomers and OrderedIn1998 (how many of them have an order dated in 1998), from dbo.Orders, for first orders from April through December 1997. Sort by FirstMonth.",
+   "prompt": "Finance wants to see whether customers who started between April and December 1997 were still buying in 1998.\n\nReturn: FirstMonth, NewCustomers and OrderedIn1998, one row for each starting month, from dbo.Orders. Sort by FirstMonth.\n\n• FirstMonth: the first day of the month of the customer's first order, from April through December 1997\n• NewCustomers: how many customers started that month\n• OrderedIn1998: how many of them have an order dated in 1998",
    "hint": "Decide what you need to know about each customer before counting months.",
    "check": "One row for each month that had a new customer.",
    "note": "One row per customer, then group by first month.",
@@ -4171,7 +4171,7 @@
   {
    "lesson": "AN4",
    "id": "AN4.1",
-   "prompt": "HR wants the whole company listed with each person's manager and how far down they sit.\n\nReturn: LastName, Manager (the manager's LastName) and Lvl (1 for people who report to the top person), from dbo.Employees. Leave out the person with no manager. Sort by Lvl, then LastName.",
+   "prompt": "HR wants the whole company listed with each person's manager and how far down they sit.\n\nReturn: LastName, Manager and Lvl, from dbo.Employees. Sort by Lvl, then LastName.\n\n• Manager: the manager's LastName\n• Lvl: 1 for people who report to the top person, 2 for the people under them, and so on\n\nLeave out the person with no manager.",
    "hint": "Levels are counted from the person who reports to nobody.",
    "check": "8 people.",
    "note": "A recursive CTE gives the level, a join gives the manager's name.",
@@ -4211,7 +4211,7 @@
   {
    "lesson": "AN4",
    "id": "AN4.3",
-   "prompt": "Operations wants orders per day for April 20 to May 3, 1998, and the empty days must show.\n\nReturn: Day and Orders (how many were placed that day, 0 if none), from dbo.Orders (OrderDate), for every day from April 20 to May 3, 1998. Sort by Day.",
+   "prompt": "Operations wants orders per day for April 20 to May 3, 1998, and the empty days must show.\n\nReturn: Day and Orders, one row for every day from April 20 to May 3, 1998, from dbo.Orders. Sort by Day.\n\n• Orders: how many orders have that OrderDate, and 0 if none",
    "hint": "A day with no orders has no row in the table. Where will its row come from?",
    "check": "14 rows.",
    "note": "Build the days, then LEFT JOIN the orders to them.",
@@ -4232,7 +4232,7 @@
   {
    "lesson": "CH",
    "id": "C1",
-   "prompt": "Order size buckets. Step 1: net value per order from dbo.[Order Details] (UnitPrice x Quantity x (1 - Discount), summed so there is one row per order). Step 2: band each order: \"Large\" for $2,000 or more, \"Medium\" for $500 or more, otherwise \"Small\". Step 3: for each band show the number of orders, the total value and its share of all value as a percent. Round the share to 2 decimals. Return: size_band, order_count, total_value, pct_of_value.",
+   "prompt": "Are sales made of a few large orders or many small ones?\n\nReturn: size_band, order_count, total_value, pct_of_value, one row per band.\n\n• Step 1: work out the net value of each order from dbo.[Order Details]. That is UnitPrice x Quantity x (1 - Discount), added up so there is one row per order.\n• Step 2: give each order a band. \"Large\" is $2,000 or more, \"Medium\" is $500 or more, and the rest are \"Small\".\n• Step 3: for each band, show how many orders it has, their total value, and its percent of all value, rounded to 2 decimals.",
    "hint": "",
    "check": "Order counts add up to 830, and the shares to 100%.",
    "note": "Aggregate to one row per order first, then band. Banding the lines would band lines, not orders: the grain question.",
@@ -4254,7 +4254,7 @@
   {
    "lesson": "CH",
    "id": "C2",
-   "prompt": "Category inventory review (dbo.Products). For each category: number of products, number discontinued, total inventory value (UnitPrice x UnitsInStock), and its share of the whole inventory (all categories) as a percent, rounded to 2 decimals. Then keep only categories with more than 5 products; the share stays a share of everything. Return: CategoryID, product_count, discontinued_count, inventory_value, pct_of_inventory.",
+   "prompt": "Where is the inventory money, category by category?\n\nReturn: CategoryID, product_count, discontinued_count, inventory_value, pct_of_inventory, from dbo.Products.\n\n• product_count: all products\n• discontinued_count: how many are discontinued\n• inventory_value: the sum of UnitPrice x UnitsInStock\n• pct_of_inventory: its percent of the whole inventory, rounded to 2 decimals\n\nThen keep only categories with more than 5 products. The percent is still a share of everything, including the categories you leave out.",
    "hint": "Work out the share before you filter on product count, then filter.",
    "check": "",
    "note": "The share is calculated before the filter, so it stays a share of the whole inventory. Discontinued is a bit type, which SQL Server can't SUM directly, so the CASE converts it.",
@@ -4275,7 +4275,7 @@
   {
    "lesson": "CH",
    "id": "C3",
-   "prompt": "Employee scorecard (dbo.Orders). For each employee: total orders (all of them), late percentage, average days from OrderDate to ShippedDate (shipped orders only, with decimals), and total freight. Late = ShippedDate after RequiredDate, as a percent of that employee's shipped orders (unshipped orders aren't late yet). Round both percentages and averages to 2 decimals. Return: EmployeeID, total_orders, late_pct_of_shipped, avg_days_to_ship, total_freight.",
+   "prompt": "Build a scorecard for every employee from dbo.Orders.\n\nReturn: EmployeeID, total_orders, late_pct_of_shipped, avg_days_to_ship, total_freight.\n\n• total_orders: all their orders\n• late_pct_of_shipped: late orders as a percent of their shipped orders\n• avg_days_to_ship: the average days from OrderDate to ShippedDate, with decimals, for shipped orders only\n• total_freight: the sum of Freight\n\nLate means ShippedDate is after RequiredDate. Unshipped orders aren't late yet. Round the percent and the average to 2 decimals.",
    "hint": "DATEDIFF returns whole numbers; multiply by 1.0 before AVG if you want decimals.",
    "check": "",
    "note": "Unshipped orders aren't late yet, so the late percentage uses shipped orders as the denominator. DATEDIFF returns whole numbers, so * 1.0 stops AVG from rounding down.",
@@ -4296,7 +4296,7 @@
   {
    "lesson": "CH",
    "id": "C4",
-   "prompt": "The operations manager is renegotiating with the shipping companies and wants to see how often each one delivered late in 1997.\n\nReturn: CompanyName (the shipper), Shipped (orders shipped), Late (orders whose ShippedDate is after RequiredDate) and LatePct (Late as a percent of Shipped, rounded to 1 decimal), for ShippedDate in 1997, from dbo.Orders and dbo.Shippers (Orders.ShipVia is the ShipperID). Sort by CompanyName.",
+   "prompt": "The operations manager is renegotiating with the shipping companies and wants to see how often each one delivered late in 1997.\n\nReturn: CompanyName, Shipped, Late and LatePct, one row per shipper, for orders with a ShippedDate in 1997. Sort by CompanyName.\n\n• Shipped: orders shipped\n• Late: orders whose ShippedDate is after RequiredDate\n• LatePct: Late as a percent of Shipped, rounded to 1 decimal\n\nUse dbo.Orders and dbo.Shippers. Orders.ShipVia is the ShipperID.",
    "hint": "Each order is either late or not. How do you count only the ones that are, beside all of them?",
    "check": "3 shippers.",
    "note": "A percent from whole numbers needs a decimal in the sum.",
@@ -4317,7 +4317,7 @@
   {
    "lesson": "CH",
    "id": "C5",
-   "prompt": "HR is preparing 1997 reviews and wants every employee with their manager's name and their order count.\n\nReturn: Employee (last name, a comma, a space, first name, as in 'Davolio, Nancy'), Manager (the manager's LastName, or 'None' for someone with no manager) and Orders1997 (orders with an OrderDate in 1997), for every employee in dbo.Employees. ReportsTo holds the manager's EmployeeID; orders are in dbo.Orders. Sort by Orders1997, most first, then Employee.",
+   "prompt": "HR is preparing 1997 reviews and wants every employee with their manager's name and their order count.\n\nReturn: Employee, Manager and Orders1997, for every employee in dbo.Employees. Sort by Orders1997, most first, then Employee.\n\n• Employee: last name, a comma, a space, first name, as in 'Davolio, Nancy'\n• Manager: the manager's LastName, or 'None' for someone with no manager\n• Orders1997: how many of their orders have an OrderDate in 1997\n\nReportsTo holds the manager's EmployeeID. Orders are in dbo.Orders.",
    "hint": "Check two things before you send it: is everyone there, including the person at the top, and would an employee with no orders still appear?",
    "check": "9 employees.",
    "note": "The same table serves as employee and manager.",
@@ -4360,7 +4360,7 @@
   {
    "lesson": "CH",
    "id": "C7",
-   "prompt": "An account manager wants to win back customers who have not ordered for a while. Treat May 6, 1998 as today.\n\nReturn: CompanyName, LastOrder (latest OrderDate), DaysQuiet (days from LastOrder to May 6, 1998) and Sales (all their UnitPrice x Quantity x (1 - Discount), rounded to 2 decimals), for customers with at least one order whose latest order is more than 90 days before May 6, 1998. Use dbo.Customers, dbo.Orders and dbo.[Order Details]. Sort by Sales, highest first.",
+   "prompt": "An account manager wants to win back customers who have not ordered for a while. Treat May 6, 1998 as today.\n\nReturn: CompanyName, LastOrder, DaysQuiet and Sales, for customers whose latest order is more than 90 days before May 6, 1998. Sort by Sales, highest first.\n\n• LastOrder: their latest OrderDate\n• DaysQuiet: days from LastOrder to May 6, 1998\n• Sales: UnitPrice x Quantity x (1 - Discount) from all their orders, rounded to 2 decimals\n\nLeave out customers who never ordered. Use dbo.Customers, dbo.Orders and dbo.[Order Details].",
    "hint": "The quiet test is about each customer's latest order, not about single orders. What would filtering the orders first do to it?",
    "check": "Only customers whose latest order is older than 90 days.",
    "note": "The test on the latest date belongs after grouping.",
@@ -4382,7 +4382,7 @@
   {
    "lesson": "CH",
    "id": "C8",
-   "prompt": "The buyer for Beverages, Dairy Products and Seafood wants the three best-selling products of 1997 in each, with how much of the category each one brought in.\n\nReturn: CategoryName, ProductName, Sales (UnitPrice x Quantity x (1 - Discount) from dbo.[Order Details], for orders with an OrderDate in 1997, rounded to 2 decimals) and SharePct (that product's percent of all 1997 sales in its category, rounded to 1 decimal). CategoryName is spelled 'Beverages', 'Dairy Products' and 'Seafood'. Sort by CategoryName, then Sales, highest first.",
+   "prompt": "The buyer for Beverages, Dairy Products and Seafood wants the three best-selling products of 1997 in each, with how much of the category each one brought in.\n\nReturn: CategoryName, ProductName, Sales and SharePct, for orders with an OrderDate in 1997. Sort by CategoryName, then Sales, highest first.\n\n• Sales: UnitPrice x Quantity x (1 - Discount) from dbo.[Order Details], added up and rounded to 2 decimals\n• SharePct: that product's percent of all 1997 sales in its category, rounded to 1 decimal\n\nCategoryName is spelled 'Beverages', 'Dairy Products' and 'Seafood'.",
    "hint": "The share is of the whole category, not of the three you keep. In what order do those two things have to happen?",
    "check": "9 rows, three per category.",
    "note": "Work out the share before you drop the other products.",
@@ -4404,7 +4404,7 @@
   {
    "lesson": "CH",
    "id": "C9",
-   "prompt": "The finance director wants 1997 on one page: each month's sales and how it moved from the month before.\n\nReturn: MonthStart (the first day of the month), Sales (UnitPrice x Quantity x (1 - Discount) for orders with that month's OrderDate, rounded to 2 decimals), ChangePct (percent change from the month before, rounded to 1 decimal; NULL for January 1997) and Note ('Up', 'Down' or 'First'), for OrderDate in 1997. Sort by MonthStart.",
+   "prompt": "The finance director wants 1997 on one page: each month's sales and how it moved from the month before.\n\nReturn: MonthStart, Sales, ChangePct and Note, one row for each month of OrderDate in 1997. Sort by MonthStart.\n\n• MonthStart: the first day of the month\n• Sales: UnitPrice x Quantity x (1 - Discount), added up and rounded to 2 decimals\n• ChangePct: the percent change from the month before, rounded to 1 decimal, and NULL for January 1997\n• Note: 'Up' or 'Down' from the month before, and 'First' for January",
    "hint": "Get one row per month right first. Each month then needs one number from the row before it.",
    "check": "12 rows; January shows First.",
    "note": "Totals first, then look back one row.",
@@ -4426,7 +4426,7 @@
   {
    "lesson": "CH",
    "id": "C10",
-   "prompt": "For the yearly review, the managing director asks one question: did the customers who spent the most in 1997 keep buying in 1998?\n\nPut every customer with a 1997 order into one of two groups by their 1997 sales (UnitPrice x Quantity x (1 - Discount)): 'Top 20' for the 20 biggest (ties by CustomerID), 'Others' for the rest.\n\nReturn: CustomerGroup ('Top 20' or 'Others'), Customers (how many), Sales (the group's 1997 sales, rounded to 2 decimals), Returned (how many ordered at least once in 1998) and ReturnedPct (Returned as a percent of Customers, rounded to 1 decimal). Use dbo.Orders and dbo.[Order Details]. Sort by Sales, highest first.",
+   "prompt": "For the yearly review, the managing director asks one question: did the customers who spent the most in 1997 keep buying in 1998?\n\nReturn: CustomerGroup, Customers, Sales, Returned and ReturnedPct, one row per group. Sort by Sales, highest first.\n\n• CustomerGroup: 'Top 20' for the 20 customers with the biggest 1997 sales (ties by CustomerID), and 'Others' for everyone else with a 1997 order\n• Customers: how many are in the group\n• Sales: the group's 1997 sales, rounded to 2 decimals\n• Returned: how many of them ordered at least once in 1998\n• ReturnedPct: Returned as a percent of Customers, rounded to 1 decimal\n\nSales are UnitPrice x Quantity x (1 - Discount). Use dbo.Orders and dbo.[Order Details].",
    "hint": "Write down what one row means at each stage: a customer’s total, then a customer’s group, then a group. Make sure nobody is counted twice on the way.",
    "check": "2 rows; the first is Top 20, with 20 customers.",
    "note": "One row per customer first, then a group for each, then a yes or no for 1998. The 20 biggest brought in most of the sales, yet both groups came back at about the same rate.",
