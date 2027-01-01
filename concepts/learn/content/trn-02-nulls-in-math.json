@@ -317,23 +317,49 @@
         {
           "type": "predict",
           "id": "p-ratio",
-          "ask": "value",
-          "question": "Maxilaku has 60 on order and 10 in stock. What is on_order_ratio?",
+          "ask": "choice",
+          "question": "Gorgonzola Telino has 0 in stock. Maxilaku has 10. What does this query return?",
           "sql": [
-            "SELECT UnitsOnOrder * 1.0 / NULLIF(UnitsInStock, 0) AS on_order_ratio",
+            "SELECT ProductName,",
+            "       UnitsOnOrder * 1.0 / NULLIF(UnitsInStock, 0) AS on_order_ratio",
             "FROM dbo.Products",
-            "WHERE ProductID = 49;"
+            "WHERE ProductID IN (31, 49)",
+            "ORDER BY ProductID;"
           ],
-          "answer": 6,
-          "cell": {
-            "row": 0,
-            "column": "on_order_ratio"
-          },
-          "explain": "60 divided by 10 is 6. The stock is not 0, so NULLIF changes nothing.",
+          "explain": "NULLIF changes the 0 to NULL and leaves the 10 alone. One row has no answer, and the rest of the query still works.",
           "concepts": [
             "safe-divide"
           ],
-          "warmup": true
+          "warmup": true,
+          "choices": [
+            {
+              "text": "An error, because of the 0",
+              "correct": false,
+              "why": "NULLIF turns the 0 into NULL before the division, so nothing is divided by zero."
+            },
+            {
+              "text": "NULL for both products",
+              "correct": false,
+              "why": "NULLIF only steps in when the value is 0. Maxilaku has 10, so its division works as usual."
+            },
+            {
+              "text": "NULL for Gorgonzola Telino, a number for Maxilaku",
+              "correct": true
+            }
+          ],
+          "expected": {
+            "rowCount": 2,
+            "firstRows": [
+              [
+                "Gorgonzola Telino",
+                null
+              ],
+              [
+                "Maxilaku",
+                6
+              ]
+            ]
+          }
         },
         {
           "type": "predict",

@@ -234,14 +234,14 @@
           "ask": "value",
           "question": "What does `Dash` show?",
           "sql": [
-            "SELECT CHARINDEX('-', 'COFFEE-1000') AS Dash;"
+            "SELECT CHARINDEX('-', 'TEA-250') AS Dash;"
           ],
-          "answer": 7,
+          "answer": 4,
           "cell": {
             "row": 0,
             "column": "Dash"
           },
-          "explain": "C, O, F, F, E, E are places 1 to 6. The dash is 7th.",
+          "explain": "T, E and A are places 1 to 3. The dash is 4th.",
           "concepts": [
             "text",
             "select"

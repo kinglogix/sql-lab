@@ -1,5 +1,7 @@
 # SQL Lab roadmap
 
+**Predict questions, second pass (live 2026-12-31).** Nine more that came down to dividing, subtracting or counting now test the lesson's idea (NULLIF with a real 0 in the data, DATEDIFF's traps, totals given instead of added up).
+
 **Look back at an earlier question (live 2026-12-31).** Where a question builds on another ("Building on 4.1"), the number opens that question and the learner's own query for it, in place, also while typing. Never the solution; not solved yet or a from-memory warm-up: the question only. On an open fold the question's outline no longer scrolls with the words, and no line starts with a comma. `lookBack` in `src/app.html`, `test/look_back.py`.
 
 **No calculator needed (live 2026-12-31).** Predict questions that came down to arithmetic now ask about the idea, and the choices say what each number is. Rule in `concepts/learn/LESSON_FORMAT.md`; `test/taught_first.py` refuses a typed decimal answer.
