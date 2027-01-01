@@ -18,7 +18,7 @@
     {
       "lesson": "TR2",
       "id": "TR2.1",
-      "prompt": "Beverages (CategoryID 1) are being checked against their reorder levels. Some products have a ReorderLevel of 0.\n\nReturn: ProductName and stock_cover (table dbo.Products) for each beverage, where stock_cover is UnitsInStock divided by ReorderLevel as a decimal, rounded to 2 places, and 0 when ReorderLevel is 0. Sort by ProductID.",
+      "prompt": "The drinks buyer compares each stock level with its reorder level. A stock_cover of 2 means there is twice as much in stock as the reorder level.\n\nReturn: ProductName and stock_cover (table dbo.Products) for each beverage (CategoryID 1). Sort by ProductID.\n\nstock_cover is UnitsInStock divided by ReorderLevel:\n• Keep the decimals, rounded to 2 places.\n• Some products have a ReorderLevel of 0. Show 0 for those.",
       "hint": "Multiply by 1.0 so the decimals survive, put NULLIF(ReorderLevel, 0) under the division, and wrap the whole thing in ISNULL(..., 0). ROUND goes around that.",
       "check": "12 rows. Guaraná Fantástica (ReorderLevel 0) shows 0; Chai shows 3.9.",
       "note": "NULLIF turns the zero divisor into NULL, so the division cannot fail. ISNULL then replaces that NULL with 0 for the report. Whether 0 is an honest answer is your call.",

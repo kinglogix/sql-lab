@@ -41,7 +41,7 @@ try:
                 q = x.locator('.lsql'); q.scroll_into_view_if_needed(); g.wait_for_timeout(150); r = q.bounding_box(); ok(r and r['y'] < kb - 60, f'{name}: their query can be reached {r}'); shot(g, name + '-typing2')
                 g.set_viewport_size({'width': w, 'height': h}); g.wait_for_timeout(300)
             go(g, '5.5'); ok(g.locator('#qprompt .backq').all_inner_texts() == ['5.3'] and g.locator('#qback').count() == 1, f'{name}: one link even when named twice')
-            press(g.locator('#qprompt .backq')); g.wait_for_timeout(150); ok(g.locator('#qback .lsql').count() == 0 and "Show each product's share" in g.locator('#qback').inner_text(), f'{name}: not solved yet: the question only')
+            press(g.locator('#qprompt .backq')); g.wait_for_timeout(150); ok(g.locator('#qback .lsql').count() == 0 and "Which products hold the most" in g.locator('#qback').inner_text(), f'{name}: not solved yet: the question only')
             starts = g.evaluate("(()=>{const w=document.createTreeWalker(document.querySelector('#qprompt'),4),o=[];let t;while(t=w.nextNode()){const m=/^[,.;)]/.exec(t.data);if(!m)continue;const r=document.createRange();r.setStart(t,0);r.setEnd(t,1);const b=t.previousSibling;if(b&&b.getBoundingClientRect&&r.getBoundingClientRect().left<b.getBoundingClientRect().left)o.push(t.data)}return o})()")
             go(g, '4.2'); ok(not starts and g.locator('#qprompt .keepend').count() >= 5, f'{name}: no line starts with a comma')
             if name == 'fold':   # the outline stays where it is while the words scroll, before and after a check

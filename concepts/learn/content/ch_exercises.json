@@ -18,7 +18,7 @@
   {
    "lesson": "CH",
    "id": "C1",
-   "prompt": "Order size buckets. Step 1: net value per order from dbo.[Order Details] (UnitPrice x Quantity x (1 - Discount), summed so there is one row per order). Step 2: band each order: \"Large\" for $2,000 or more, \"Medium\" for $500 or more, otherwise \"Small\". Step 3: for each band show the number of orders, the total value and its share of all value as a percent. Round the share to 2 decimals. Return: size_band, order_count, total_value, pct_of_value.",
+   "prompt": "Are sales made of a few large orders or many small ones?\n\nReturn: size_band, order_count, total_value, pct_of_value, one row per band.\n\n• Step 1: work out the net value of each order from dbo.[Order Details]. That is UnitPrice x Quantity x (1 - Discount), added up so there is one row per order.\n• Step 2: give each order a band. \"Large\" is $2,000 or more, \"Medium\" is $500 or more, and the rest are \"Small\".\n• Step 3: for each band, show how many orders it has, their total value, and its percent of all value, rounded to 2 decimals.",
    "hint": "",
    "check": "Order counts add up to 830, and the shares to 100%.",
    "note": "Aggregate to one row per order first, then band. Banding the lines would band lines, not orders: the grain question.",
@@ -40,7 +40,7 @@
   {
    "lesson": "CH",
    "id": "C2",
-   "prompt": "Category inventory review (dbo.Products). For each category: number of products, number discontinued, total inventory value (UnitPrice x UnitsInStock), and its share of the whole inventory (all categories) as a percent, rounded to 2 decimals. Then keep only categories with more than 5 products; the share stays a share of everything. Return: CategoryID, product_count, discontinued_count, inventory_value, pct_of_inventory.",
+   "prompt": "Where is the inventory money, category by category?\n\nReturn: CategoryID, product_count, discontinued_count, inventory_value, pct_of_inventory, from dbo.Products.\n\n• product_count: all products\n• discontinued_count: how many are discontinued\n• inventory_value: the sum of UnitPrice x UnitsInStock\n• pct_of_inventory: its percent of the whole inventory, rounded to 2 decimals\n\nThen keep only categories with more than 5 products. The percent is still a share of everything, including the categories you leave out.",
    "hint": "Work out the share before you filter on product count, then filter.",
    "check": "",
    "note": "The share is calculated before the filter, so it stays a share of the whole inventory. Discontinued is a bit type, which SQL Server can't SUM directly, so the CASE converts it.",
@@ -61,7 +61,7 @@
   {
    "lesson": "CH",
    "id": "C3",
-   "prompt": "Employee scorecard (dbo.Orders). For each employee: total orders (all of them), late percentage, average days from OrderDate to ShippedDate (shipped orders only, with decimals), and total freight. Late = ShippedDate after RequiredDate, as a percent of that employee's shipped orders (unshipped orders aren't late yet). Round both percentages and averages to 2 decimals. Return: EmployeeID, total_orders, late_pct_of_shipped, avg_days_to_ship, total_freight.",
+   "prompt": "Build a scorecard for every employee from dbo.Orders.\n\nReturn: EmployeeID, total_orders, late_pct_of_shipped, avg_days_to_ship, total_freight.\n\n• total_orders: all their orders\n• late_pct_of_shipped: late orders as a percent of their shipped orders\n• avg_days_to_ship: the average days from OrderDate to ShippedDate, with decimals, for shipped orders only\n• total_freight: the sum of Freight\n\nLate means ShippedDate is after RequiredDate. Unshipped orders aren't late yet. Round the percent and the average to 2 decimals.",
    "hint": "DATEDIFF returns whole numbers; multiply by 1.0 before AVG if you want decimals.",
    "check": "",
    "note": "Unshipped orders aren't late yet, so the late percentage uses shipped orders as the denominator. DATEDIFF returns whole numbers, so * 1.0 stops AVG from rounding down.",
@@ -82,7 +82,7 @@
   {
    "lesson": "CH",
    "id": "C4",
-   "prompt": "The operations manager is renegotiating with the shipping companies and wants to see how often each one delivered late in 1997.\n\nReturn: CompanyName (the shipper), Shipped (orders shipped), Late (orders whose ShippedDate is after RequiredDate) and LatePct (Late as a percent of Shipped, rounded to 1 decimal), for ShippedDate in 1997, from dbo.Orders and dbo.Shippers (Orders.ShipVia is the ShipperID). Sort by CompanyName.",
+   "prompt": "The operations manager is renegotiating with the shipping companies and wants to see how often each one delivered late in 1997.\n\nReturn: CompanyName, Shipped, Late and LatePct, one row per shipper, for orders with a ShippedDate in 1997. Sort by CompanyName.\n\n• Shipped: orders shipped\n• Late: orders whose ShippedDate is after RequiredDate\n• LatePct: Late as a percent of Shipped, rounded to 1 decimal\n\nUse dbo.Orders and dbo.Shippers. Orders.ShipVia is the ShipperID.",
    "hint": "Each order is either late or not. How do you count only the ones that are, beside all of them?",
    "check": "3 shippers.",
    "note": "A percent from whole numbers needs a decimal in the sum.",
@@ -103,7 +103,7 @@
   {
    "lesson": "CH",
    "id": "C5",
-   "prompt": "HR is preparing 1997 reviews and wants every employee with their manager's name and their order count.\n\nReturn: Employee (last name, a comma, a space, first name, as in 'Davolio, Nancy'), Manager (the manager's LastName, or 'None' for someone with no manager) and Orders1997 (orders with an OrderDate in 1997), for every employee in dbo.Employees. ReportsTo holds the manager's EmployeeID; orders are in dbo.Orders. Sort by Orders1997, most first, then Employee.",
+   "prompt": "HR is preparing 1997 reviews and wants every employee with their manager's name and their order count.\n\nReturn: Employee, Manager and Orders1997, for every employee in dbo.Employees. Sort by Orders1997, most first, then Employee.\n\n• Employee: last name, a comma, a space, first name, as in 'Davolio, Nancy'\n• Manager: the manager's LastName, or 'None' for someone with no manager\n• Orders1997: how many of their orders have an OrderDate in 1997\n\nReportsTo holds the manager's EmployeeID. Orders are in dbo.Orders.",
    "hint": "Check two things before you send it: is everyone there, including the person at the top, and would an employee with no orders still appear?",
    "check": "9 employees.",
    "note": "The same table serves as employee and manager.",
@@ -146,7 +146,7 @@
   {
    "lesson": "CH",
    "id": "C7",
-   "prompt": "An account manager wants to win back customers who have not ordered for a while. Treat May 6, 1998 as today.\n\nReturn: CompanyName, LastOrder (latest OrderDate), DaysQuiet (days from LastOrder to May 6, 1998) and Sales (all their UnitPrice x Quantity x (1 - Discount), rounded to 2 decimals), for customers with at least one order whose latest order is more than 90 days before May 6, 1998. Use dbo.Customers, dbo.Orders and dbo.[Order Details]. Sort by Sales, highest first.",
+   "prompt": "An account manager wants to win back customers who have not ordered for a while. Treat May 6, 1998 as today.\n\nReturn: CompanyName, LastOrder, DaysQuiet and Sales, for customers whose latest order is more than 90 days before May 6, 1998. Sort by Sales, highest first.\n\n• LastOrder: their latest OrderDate\n• DaysQuiet: days from LastOrder to May 6, 1998\n• Sales: UnitPrice x Quantity x (1 - Discount) from all their orders, rounded to 2 decimals\n\nLeave out customers who never ordered. Use dbo.Customers, dbo.Orders and dbo.[Order Details].",
    "hint": "The quiet test is about each customer's latest order, not about single orders. What would filtering the orders first do to it?",
    "check": "Only customers whose latest order is older than 90 days.",
    "note": "The test on the latest date belongs after grouping.",
@@ -168,7 +168,7 @@
   {
    "lesson": "CH",
    "id": "C8",
-   "prompt": "The buyer for Beverages, Dairy Products and Seafood wants the three best-selling products of 1997 in each, with how much of the category each one brought in.\n\nReturn: CategoryName, ProductName, Sales (UnitPrice x Quantity x (1 - Discount) from dbo.[Order Details], for orders with an OrderDate in 1997, rounded to 2 decimals) and SharePct (that product's percent of all 1997 sales in its category, rounded to 1 decimal). CategoryName is spelled 'Beverages', 'Dairy Products' and 'Seafood'. Sort by CategoryName, then Sales, highest first.",
+   "prompt": "The buyer for Beverages, Dairy Products and Seafood wants the three best-selling products of 1997 in each, with how much of the category each one brought in.\n\nReturn: CategoryName, ProductName, Sales and SharePct, for orders with an OrderDate in 1997. Sort by CategoryName, then Sales, highest first.\n\n• Sales: UnitPrice x Quantity x (1 - Discount) from dbo.[Order Details], added up and rounded to 2 decimals\n• SharePct: that product's percent of all 1997 sales in its category, rounded to 1 decimal\n\nCategoryName is spelled 'Beverages', 'Dairy Products' and 'Seafood'.",
    "hint": "The share is of the whole category, not of the three you keep. In what order do those two things have to happen?",
    "check": "9 rows, three per category.",
    "note": "Work out the share before you drop the other products.",
@@ -190,7 +190,7 @@
   {
    "lesson": "CH",
    "id": "C9",
-   "prompt": "The finance director wants 1997 on one page: each month's sales and how it moved from the month before.\n\nReturn: MonthStart (the first day of the month), Sales (UnitPrice x Quantity x (1 - Discount) for orders with that month's OrderDate, rounded to 2 decimals), ChangePct (percent change from the month before, rounded to 1 decimal; NULL for January 1997) and Note ('Up', 'Down' or 'First'), for OrderDate in 1997. Sort by MonthStart.",
+   "prompt": "The finance director wants 1997 on one page: each month's sales and how it moved from the month before.\n\nReturn: MonthStart, Sales, ChangePct and Note, one row for each month of OrderDate in 1997. Sort by MonthStart.\n\n• MonthStart: the first day of the month\n• Sales: UnitPrice x Quantity x (1 - Discount), added up and rounded to 2 decimals\n• ChangePct: the percent change from the month before, rounded to 1 decimal, and NULL for January 1997\n• Note: 'Up' or 'Down' from the month before, and 'First' for January",
    "hint": "Get one row per month right first. Each month then needs one number from the row before it.",
    "check": "12 rows; January shows First.",
    "note": "Totals first, then look back one row.",
@@ -212,7 +212,7 @@
   {
    "lesson": "CH",
    "id": "C10",
-   "prompt": "For the yearly review, the managing director asks one question: did the customers who spent the most in 1997 keep buying in 1998?\n\nPut every customer with a 1997 order into one of two groups by their 1997 sales (UnitPrice x Quantity x (1 - Discount)): 'Top 20' for the 20 biggest (ties by CustomerID), 'Others' for the rest.\n\nReturn: CustomerGroup ('Top 20' or 'Others'), Customers (how many), Sales (the group's 1997 sales, rounded to 2 decimals), Returned (how many ordered at least once in 1998) and ReturnedPct (Returned as a percent of Customers, rounded to 1 decimal). Use dbo.Orders and dbo.[Order Details]. Sort by Sales, highest first.",
+   "prompt": "For the yearly review, the managing director asks one question: did the customers who spent the most in 1997 keep buying in 1998?\n\nReturn: CustomerGroup, Customers, Sales, Returned and ReturnedPct, one row per group. Sort by Sales, highest first.\n\n• CustomerGroup: 'Top 20' for the 20 customers with the biggest 1997 sales (ties by CustomerID), and 'Others' for everyone else with a 1997 order\n• Customers: how many are in the group\n• Sales: the group's 1997 sales, rounded to 2 decimals\n• Returned: how many of them ordered at least once in 1998\n• ReturnedPct: Returned as a percent of Customers, rounded to 1 decimal\n\nSales are UnitPrice x Quantity x (1 - Discount). Use dbo.Orders and dbo.[Order Details].",
    "hint": "Write down what one row means at each stage: a customer’s total, then a customer’s group, then a group. Make sure nobody is counted twice on the way.",
    "check": "2 rows; the first is Top 20, with 20 customers.",
    "note": "One row per customer first, then a group for each, then a yes or no for 1998. The 20 biggest brought in most of the sales, yet both groups came back at about the same rate.",

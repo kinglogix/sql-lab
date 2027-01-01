@@ -63,7 +63,7 @@
     {
       "lesson": "G12",
       "id": "G12.2",
-      "prompt": "The shop lead wants the first four months of 2026 side by side.\n\nReturn: MonthStart (the first day of the month), Purchases (how many) and Gems (the sum of Gems), from dbo.Purchases, for PurchasedAt from January through April 2026. Include refunded purchases. Sort by MonthStart.",
+      "prompt": "The shop lead wants the first four months of 2026 side by side.\n\nReturn: MonthStart, Purchases and Gems, from dbo.Purchases, for PurchasedAt from January through April 2026. Sort by MonthStart.\n\n• MonthStart: the first day of the month\n• Purchases: how many\n• Gems: the sum of Gems\n\nInclude refunded purchases.",
       "hint": "Every purchase in one month needs the same label, with the year in it.",
       "check": "4 rows. March has 149 purchases.",
       "note": "Label each month by its first day, then group on that label.",
@@ -83,7 +83,7 @@
     {
       "lesson": "G12",
       "id": "G12.3",
-      "prompt": "Support wants to see how long players waited between buying and being refunded, for refunds made in May 2026.\n\nReturn: PurchaseID and DaysToRefund (table dbo.Purchases; days from PurchasedAt to RefundedAt) for purchases with a RefundedAt in May 2026. Sort by DaysToRefund from highest to lowest, then by PurchaseID.",
+      "prompt": "Support wants to see how long players waited between buying and being refunded, for refunds made in May 2026.\n\nReturn: PurchaseID and DaysToRefund (table dbo.Purchases) for purchases with a RefundedAt in May 2026. Sort by DaysToRefund from highest to lowest, then by PurchaseID.\n\n• DaysToRefund: days from PurchasedAt to RefundedAt",
       "hint": "Which date decides whether a row belongs to May? Which date does the counting start from?",
       "check": "9 rows. Purchase 9817 is first, with 10 days.",
       "note": "DATEDIFF counts midnights crossed, so a refund on the same day is 0.",
@@ -103,7 +103,7 @@
     {
       "lesson": "G12",
       "id": "G12.4",
-      "prompt": "The events planner is checking the season calendar.\n\nReturn: Name, DaysLong and FirstMonthEnd (table dbo.Seasons). DaysLong counts every day of the season, including both StartsOn and EndsOn. FirstMonthEnd is the last day of the month in which the season starts. Sort by SeasonID.",
+      "prompt": "The events planner is checking the season calendar.\n\nReturn: Name, DaysLong and FirstMonthEnd (table dbo.Seasons). Sort by SeasonID.\n\n• DaysLong: every day of the season, including both StartsOn and EndsOn\n• FirstMonthEnd: the last day of the month in which the season starts",
       "hint": "Count a short stretch by hand, such as Monday to Friday, and compare it with what a gap between two dates gives.",
       "check": "4 rows. Ember Rise lasts 92 days.",
       "note": "A gap counts the steps between dates, so counting both ends takes one more.",
@@ -142,7 +142,7 @@
     {
       "lesson": "G12",
       "id": "G3.6",
-      "prompt": "For refunded purchases of 1,500 gems or more, return: PurchaseID, PurchasedAt, RefundedAt, days_to_refund (days from PurchasedAt to RefundedAt, using DATEDIFF with day), sorted by PurchaseID.",
+      "prompt": "How long did the big refunds take?\n\nReturn: PurchaseID, PurchasedAt, RefundedAt, days_to_refund, for refunded purchases of 1,500 gems or more, sorted by PurchaseID.\n\n• days_to_refund: days from PurchasedAt to RefundedAt, using DATEDIFF with day",
       "hint": "DATEDIFF(day, start, end).",
       "check": "4 rows; the first is 9297, 2025-12-26 10:30:52, 2025-12-28 21:28:32, 2.",
       "note": "DATEDIFF(day, a, b) counts the midnights between a and b. The start comes first, then the end.",
@@ -161,7 +161,7 @@
     {
       "lesson": "G12",
       "id": "G5.12",
-      "prompt": "For each season, return: Name, season_days (days from StartsOn to EndsOn, both included), matches and active_players (distinct players who played), in season order.",
+      "prompt": "How busy was each season?\n\nReturn: Name, season_days, matches and active_players, for each season, in season order.\n\n• season_days: days from StartsOn to EndsOn, both included\n• matches: how many matches were played\n• active_players: how many different players took part",
       "hint": "DATEDIFF(day, start, end) is one short of both-ends-included. COUNT(DISTINCT ...) avoids double counting after the joins.",
       "check": "4 seasons; the busiest has 196 matches... check your own rows against 125, 200, 179 and 196.",
       "note": "Joining Matches to MatchPlayers repeats each match six times, so count DISTINCT MatchID.",
@@ -178,7 +178,7 @@
     {
       "lesson": "G13",
       "id": "G13.1",
-      "prompt": "The shop page wants character and skin in separate columns for the Legendary skins.\n\nReturn: ItemID, CharacterName and SkinName (table dbo.Items) for Legendary items (Rarity 'Legendary') whose Name contains a colon, such as 'Vexra: Paper Lantern'. CharacterName is the text before the colon. SkinName is the text after the colon and the space. Sort by ItemID.",
+      "prompt": "The shop page wants character and skin in separate columns for the Legendary skins.\n\nReturn: ItemID, CharacterName and SkinName (table dbo.Items) for Legendary items (Rarity 'Legendary') whose Name contains a colon, such as 'Vexra: Paper Lantern'. Sort by ItemID.\n\n• CharacterName: the text before the colon\n• SkinName: the text after the colon and the space",
       "hint": "The colon sits in a different place in each name, so find it first. How many characters after it does the skin name begin?",
       "check": "4 rows. The last is Vexra, Paper Lantern.",
       "note": "CHARINDEX gives the place of the colon, and both cuts are measured from it.",
@@ -198,7 +198,7 @@
     {
       "lesson": "G13",
       "id": "G13.2",
-      "prompt": "The server team needs a code for every map that has been played.\n\nReturn: Map and MapCode (table dbo.Matches), one row for each different map. MapCode is the map name in capital letters with each space swapped for a hyphen, such as CINDER-MARKET. Sort by Map.",
+      "prompt": "The server team needs a code for every map that has been played.\n\nReturn: Map and MapCode (table dbo.Matches), one row for each different map. Sort by Map.\n\n• MapCode: the map name in capital letters with each space swapped for a hyphen, such as CINDER-MARKET",
       "hint": "Two changes to the same text, and each map should appear once.",
       "check": "6 rows.",
       "note": "UPPER and REPLACE can wrap each other in either order.",
@@ -217,7 +217,7 @@
     {
       "lesson": "G13",
       "id": "G13.3",
-      "prompt": "The patch notes list the characters of each role on a single line.\n\nReturn: Role and Characters (table dbo.Characters), where Characters is the Name values of that role in A to Z order, separated by a comma and a space. Sort by Role.",
+      "prompt": "The patch notes list the characters of each role on a single line.\n\nReturn: Role and Characters (table dbo.Characters). Sort by Role.\n\n• Characters: the Name values of that role in A to Z order, separated by a comma and a space",
       "hint": "One row per role. How do many names become one value, and how do you say their order?",
       "check": "5 rows, one for each role.",
       "note": "STRING_AGG is an aggregate, so GROUP BY decides what shares a line.",
@@ -237,7 +237,7 @@
     {
       "lesson": "G13",
       "id": "G13.4",
-      "prompt": "A support agent is checking Japan's Gold players, whose handles often end in a number.\n\nReturn: Handle and Suffix (table dbo.Players) for players with Country 'JP' and Tier 'Gold'. Suffix is the last 2 characters of Handle as a whole number, or NULL if they are not a number. Sort by PlayerID.",
+      "prompt": "A support agent is checking Japan's Gold players, whose handles often end in a number.\n\nReturn: Handle and Suffix (table dbo.Players) for players with Country 'JP' and Tier 'Gold'. Sort by PlayerID.\n\n• Suffix: the last 2 characters of Handle as a whole number, or NULL if they are not a number",
       "hint": "Cut the end off first, then think about which conversion can cope with letters.",
       "check": "4 rows. RustyBiscuit75 gives 75.",
       "note": "Not every handle ends in digits, so a conversion that returns NULL is the safe one.",
@@ -355,7 +355,7 @@
     {
       "lesson": "G14",
       "id": "G14.4",
-      "prompt": "The shop team wants countries where people play but nobody has ever bought a Legendary item.\n\nReturn: Country, each once, for countries of dbo.Players (leave out players with no Country) where no player has a purchase of an item with Rarity 'Legendary' (dbo.Purchases and dbo.Items; refunded purchases count). Sort by Country.",
+      "prompt": "The shop team wants countries where people play but nobody has ever bought a Legendary item.\n\nReturn: Country, each once, from dbo.Players. Sort by Country.\n\n• Keep a country if none of its players has a purchase of an item with Rarity 'Legendary'.\n• Refunded purchases count.\n• Leave out players with no Country.\n\nPurchases are in dbo.Purchases and items in dbo.Items.",
       "hint": "List every country first. Which countries must come off it?",
       "check": "Countries with no Legendary purchase at all.",
       "note": "Compare the full list with the list of buyers’ countries.",
@@ -376,7 +376,7 @@
     {
       "lesson": "G15",
       "id": "G15.1",
-      "prompt": "Support is checking for double charges: any player with more than one purchase on the same day.\n\nReturn: PlayerID, PurchaseDay (the date of PurchasedAt) and Purchases (how many), from dbo.Purchases, only where there is more than one, for PurchasedAt in January 2026. Sort by PlayerID, then PurchaseDay.",
+      "prompt": "Support is checking for double charges: any player with more than one purchase on the same day.\n\nReturn: PlayerID, PurchaseDay and Purchases, from dbo.Purchases, for PurchasedAt in January 2026. Sort by PlayerID, then PurchaseDay.\n\n• PurchaseDay: the date of PurchasedAt\n• Purchases: how many that day, only where there is more than one",
       "hint": "PurchasedAt holds a time too. What has to match for two purchases to count as the same day?",
       "check": "One row per player and day with two or more.",
       "note": "Cut the time off before grouping.",
@@ -418,7 +418,7 @@
     {
       "lesson": "G15",
       "id": "G15.3",
-      "prompt": "Finance wants proof that joining purchases to items loses no purchases and no gems.\n\nReturn: two rows with Step, RowsCounted and Gems. One row has Step 'Before join' (dbo.Purchases alone), one has Step 'After join' (inner joined to dbo.Items on ItemID). Sort by Step.",
+      "prompt": "Finance wants proof that joining purchases to items loses no purchases and no gems.\n\nReturn: Step, RowsCounted and Gems, two rows. Sort by Step.\n\n• Step 'Before join': the rows and total Gems of dbo.Purchases alone\n• Step 'After join': the same after an inner join to dbo.Items on ItemID",
       "hint": "Ask the same two things twice, once with the join and once without.",
       "check": "2 rows that agree.",
       "note": "Matching rows and totals mean the join is safe.",
@@ -438,7 +438,7 @@
     {
       "lesson": "G15",
       "id": "G15.4",
-      "prompt": "A dashboard's tier counts do not add up to the number of accounts, because some players have never been ranked.\n\nReturn: Tier (shown as 'Unranked' where Tier is NULL) and Players (how many), from dbo.Players. Sort by Players, most first, then Tier.",
+      "prompt": "A dashboard's tier counts do not add up to the number of accounts, because some players have never been ranked.\n\nReturn: Tier and Players, from dbo.Players. Sort by Players, most first, then Tier.\n\n• Tier: show 'Unranked' where it is NULL\n• Players: how many",
       "hint": "Empty values still form a group. Check that the counts add to everyone.",
       "check": "The counts add to 200.",
       "note": "Every account lands in exactly one row.",
@@ -459,7 +459,7 @@
     {
       "lesson": "G16",
       "id": "G16.1",
-      "prompt": "The shop lead wants to see the top quarter of spenders.\n\nReturn: PlayerID and Spent (sum of Gems), for players in the first of four equal groups by Spent, highest first (ties by PlayerID), from dbo.Purchases, counting only purchases with no RefundedAt. Sort by Spent, highest first, then PlayerID.",
+      "prompt": "The shop lead wants to see the top quarter of spenders.\n\nReturn: PlayerID and Spent, for the players in the top quarter. Sort by Spent, highest first, then PlayerID.\n\n• Spent: the sum of Gems in dbo.Purchases, counting only purchases with no RefundedAt\n• The top quarter: cut the players into four equal groups by Spent, highest first (ties by PlayerID), and keep the first group.",
       "hint": "One total per player comes before any grouping into quarters.",
       "check": "The top quarter of players who kept a purchase.",
       "note": "NTILE runs over one row per player.",
@@ -480,7 +480,7 @@
     {
       "lesson": "G16",
       "id": "G16.2",
-      "prompt": "The retention team wants player 1197's runs of daily play in March 2026.\n\nReturn: FirstDay, LastDay and Days, one row for each run of calendar days with at least one match, for PlayerID 1197, from dbo.MatchPlayers and dbo.Matches (the date of PlayedAt). Sort by FirstDay.",
+      "prompt": "The retention team wants player 1197's runs of daily play in March 2026.\n\nReturn: FirstDay, LastDay and Days, one row for each run, for PlayerID 1197. Sort by FirstDay.\n\n• A run is calendar days in a row with at least one match each. One day on its own counts as a run.\n• Days: how many days it lasted\n\nUse dbo.MatchPlayers and dbo.Matches (the date of PlayedAt).",
       "hint": "Several matches can share a day. What should one row be before you look for runs?",
       "check": "One row for each unbroken run.",
       "note": "One row per day, then day minus its number.",
@@ -502,7 +502,7 @@
     {
       "lesson": "G16",
       "id": "G16.3",
-      "prompt": "The community manager asks whether players who joined in the first quarter of 2026 were still playing from July.\n\nReturn: JoinMonth (the first day of the month of JoinedOn), Joined (players) and Active (how many of them have a match with PlayedAt on or after July 1, 2026), for JoinedOn from January through March 2026, from dbo.Players, dbo.MatchPlayers and dbo.Matches. Sort by JoinMonth.",
+      "prompt": "The community manager asks whether players who joined in the first quarter of 2026 were still playing from July.\n\nReturn: JoinMonth, Joined and Active, one row for each month of JoinedOn from January through March 2026. Sort by JoinMonth.\n\n• JoinMonth: the first day of the month\n• Joined: how many players joined\n• Active: how many of them have a match with PlayedAt on or after July 1, 2026\n\nUse dbo.Players, dbo.MatchPlayers and dbo.Matches.",
       "hint": "Settle yes or no for each player before you count by month.",
       "check": "3 months.",
       "note": "One row per player, then group by month.",
@@ -523,7 +523,7 @@
     {
       "lesson": "G16",
       "id": "G16.4",
-      "prompt": "The operations team wants matches per day for the two weeks from September 18 to October 1, 2026, with quiet days shown as 0.\n\nReturn: Day and Matches, from dbo.Matches (the date of PlayedAt), for every day from September 18 to October 1, 2026. Sort by Day.",
+      "prompt": "The operations team wants matches per day for the two weeks from September 18 to October 1, 2026, with quiet days shown as 0.\n\nReturn: Day and Matches, one row for every day from September 18 to October 1, 2026, from dbo.Matches. Sort by Day.\n\n• Matches: how many were played that day (the date of PlayedAt)",
       "hint": "A day with no matches has no row in the table. Where will its row come from?",
       "check": "14 rows.",
       "note": "Build the days first, then count matches against them.",
