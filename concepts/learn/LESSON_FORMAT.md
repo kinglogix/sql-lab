@@ -58,6 +58,7 @@ Each step: `{kind, title, minutes?, concepts?, difficulty?, blocks:[...]}`.
 | `practice-ref` | link to practice questions | `exerciseIds`, `required`, `dataset`, `interleave` (earlier-topic ids, optional), `intro` | each id uses the existing practice checker |
 | `recap` | end-of-lesson summary | `points` (2–5), `cheatsheet` SQL, `next` lesson id, `sky` (one line, optional) | n/a |
 
+**Practice questions are easy to scan:** the reason in one line, then `Return:` with the column names, the rows and the sort, then one `•` line for each column or rule that needs explaining. No definitions inside the list of names, one rule per sentence, and no unexplained terms.
 **No calculator:** a question tests an SQL idea, never arithmetic. Ask yourself what a wrong answer would reveal: if only a slip in adding, dividing or counting, change the question. The data must make the idea matter (a lesson on NULLIF needs a 0 in it). Never ask someone to type a calculated decimal. If a number has to be worked out, make it a choice and let each choice say what it is ("23.22, which is 11.61 twice").
 A `predict` may carry an optional `table: {caption?, columns, rows}` (at most 6 rows, only the columns the query needs, plus
 the rows the query skips). It shows under the SQL as "The data". **Fairness rule:** every predict must be answerable from what

@@ -36,7 +36,7 @@
     {
       "lesson": "CO1",
       "id": "CO1.1",
-      "prompt": "For products in CategoryID 1 or 2, return ProductID, CategoryID, UnitPrice, catalog_avg_price, and category_avg_price. The first benchmark is the average UnitPrice of the whole catalog. The second is the average UnitPrice of all products in the current product’s category. Use scalar subqueries and round both benchmarks to 2 decimals. Sort by CategoryID, then ProductID.",
+      "prompt": "Is a product expensive for the whole catalog, or only for its own category? Use scalar subqueries.\n\nReturn: ProductID, CategoryID, UnitPrice, catalog_avg_price and category_avg_price, for products in CategoryID 1 or 2. Sort by CategoryID, then ProductID.\n\n• catalog_avg_price: the average UnitPrice of all products\n• category_avg_price: the average UnitPrice of all products in the same category\n\nRound both averages to 2 decimals.",
       "hint": "",
       "check": "24 rows. The catalog average is 28.87 on every row. The category averages are 37.98 for CategoryID 1 and 23.06 for CategoryID 2.",
       "note": "The catalog average repeats across both categories. The category average depends on the outer product’s CategoryID.",
@@ -57,7 +57,7 @@
     {
       "lesson": "CO1",
       "id": "CO1.2",
-      "prompt": "For products with CategoryID 1 or 2 and ProductID of 45 or less, find those with UnitsInStock above the average for their own category. The benchmark includes every product in the category, including product IDs above 45. Compare against the unrounded average. Return ProductID, CategoryID, UnitsInStock, and avg_category_stock rounded to 2 decimals. Sort by CategoryID, then ProductID. Use a correlated subquery to calculate the benchmark.",
+      "prompt": "Which products have more stock than is usual for their category? Use a correlated subquery for the average.\n\nReturn: ProductID, CategoryID, UnitsInStock and avg_category_stock, for products with UnitsInStock above their own category's average. Sort by CategoryID, then ProductID.\n\n• Show only products with CategoryID 1 or 2 and a ProductID of 45 or less.\n• The average still includes every product in the category, even those above 45.\n• Compare with the unrounded average, and show avg_category_stock rounded to 2 decimals.",
       "hint": "",
       "check": "4 rows. Category 1 has products 34 and 39, each against an average of 46.58 units. Category 2 has products 4 and 6, each against an average of 42.25 units.",
       "note": "Casting the stock count before AVG preserves the fractional average in SQL Server. Round the displayed value after making the comparison.",
@@ -79,7 +79,7 @@
     {
       "lesson": "CO2",
       "id": "CO2.1",
-      "prompt": "For each customer who had an order shipped to France in 1998, return their orders on their latest such order date. Keep every order on a tied latest date. Use a correlated subquery. Return CustomerID, OrderID, and OrderDate. Sort by CustomerID, then OrderID.",
+      "prompt": "What did each customer order on the last day they had something shipped to France in 1998? Use a correlated subquery.\n\nReturn: CustomerID, OrderID and OrderDate. Sort by CustomerID, then OrderID.\n\n• Count only orders shipped to France and placed in 1998.\n• Keep each customer's latest OrderDate. If several orders share that date, keep them all.",
       "hint": "",
       "check": "9 rows across 8 customers. LACOR appears twice on 1998-03-24, with OrderIDs 10972 and 10973.",
       "note": "Matching the maximum date keeps all orders placed on that date. The date alone can identify several rows.",
@@ -101,7 +101,7 @@
     {
       "lesson": "CO2",
       "id": "CO2.2",
-      "prompt": "For each customer who had an order shipped to France in 1998, return one row for their latest such order. If two orders share the latest date, keep the lower OrderID. Return CustomerID, OrderID, and OrderDate. Sort by CustomerID. Use a correlated subquery.",
+      "prompt": "What is the latest order each customer had shipped to France in 1998? Use a correlated subquery.\n\nReturn: CustomerID, OrderID and OrderDate, one row per customer. Sort by CustomerID.\n\n• Count only orders shipped to France and placed in 1998.\n• If two orders share the latest date, keep the lower OrderID.",
       "hint": "",
       "check": "8 rows, one per customer. LACOR keeps order 10972 on 1998-03-24. BONAP has the most recent order in the report, 11076 on 1998-05-06.",
       "note": "A candidate loses its place when a peer is newer or has a lower OrderID on the same date. The remaining row is the one to report.",
@@ -123,7 +123,7 @@
     {
       "lesson": "CO3",
       "id": "CO3.1",
-      "prompt": "For products with CategoryID 1 or 2 and ProductID of 45 or less, find those with UnitsInStock above the average for their own category. The benchmark includes every product in the category, including product IDs above 45. Compare against the unrounded average. Return ProductID, CategoryID, UnitsInStock, and avg_category_stock rounded to 2 decimals. Sort by CategoryID, then ProductID. Find the same result as CO1.2 by joining to grouped category averages.",
+      "prompt": "Which products have more stock than is usual for their category? Find the same result as CO1.2 by joining to grouped category averages.\n\nReturn: ProductID, CategoryID, UnitsInStock and avg_category_stock, for products with UnitsInStock above their own category's average. Sort by CategoryID, then ProductID.\n\n• Show only products with CategoryID 1 or 2 and a ProductID of 45 or less.\n• The average still includes every product in the category, even those above 45.\n• Compare with the unrounded average, and show avg_category_stock rounded to 2 decimals.",
       "hint": "",
       "check": "4 rows. Category 1 has products 34 and 39, each against an average of 46.58 units. Category 2 has products 4 and 6, each against an average of 42.25 units.",
       "note": "The grouping produces one row for each CategoryID. The join can attach that value to every product without duplicating products.",
@@ -145,7 +145,7 @@
     {
       "lesson": "CO3",
       "id": "CO3.2",
-      "prompt": "For each customer who had an order shipped to France in 1998, return one row for their latest such order. If two orders share the latest date, keep the lower OrderID. Return CustomerID, OrderID, and OrderDate. Sort by CustomerID. Find the same result as CO2.2 by joining to each customer’s latest date.",
+      "prompt": "What is the latest order each customer had shipped to France in 1998? Find the same result as CO2.2 by joining to each customer’s latest date.\n\nReturn: CustomerID, OrderID and OrderDate, one row per customer. Sort by CustomerID.\n\n• Count only orders shipped to France and placed in 1998.\n• If two orders share the latest date, keep the lower OrderID.",
       "hint": "",
       "check": "8 rows, one per customer. LACOR keeps order 10972 on 1998-03-24. BONAP has the most recent order in the report, 11076 on 1998-05-06.",
       "note": "Choose the lowest ID only among orders on the latest date. Taking MAX(OrderDate) and MIN(OrderID) over the same unfiltered group can mix two different orders.",
@@ -168,7 +168,7 @@
     {
       "lesson": "CO4",
       "id": "CO4.1",
-      "prompt": "For products with CategoryID 1 or 2 and ProductID of 45 or less, find those with UnitsInStock above the average for their own category. The benchmark includes every product in the category, including product IDs above 45. Compare against the unrounded average. Return ProductID, CategoryID, UnitsInStock, and avg_category_stock rounded to 2 decimals. Sort by CategoryID, then ProductID. Find the same result as CO1.2 using a window function.",
+      "prompt": "Which products have more stock than is usual for their category? Find the same result as CO1.2 using a window function.\n\nReturn: ProductID, CategoryID, UnitsInStock and avg_category_stock, for products with UnitsInStock above their own category's average. Sort by CategoryID, then ProductID.\n\n• Show only products with CategoryID 1 or 2 and a ProductID of 45 or less.\n• The average still includes every product in the category, even those above 45.\n• Compare with the unrounded average, and show avg_category_stock rounded to 2 decimals.",
       "hint": "",
       "check": "4 rows. Category 1 has products 34 and 39, each against an average of 46.58 units. Category 2 has products 4 and 6, each against an average of 42.25 units.",
       "note": "Keep IDs above 45 in the window calculation. Filtering them out first would change the average for their categories.",
@@ -190,7 +190,7 @@
     {
       "lesson": "CO4",
       "id": "CO4.2",
-      "prompt": "For each customer who had an order shipped to France in 1998, return one row for their latest such order. If two orders share the latest date, keep the lower OrderID. Return CustomerID, OrderID, and OrderDate. Sort by CustomerID. Find the same result as CO2.2 using ROW_NUMBER.",
+      "prompt": "What is the latest order each customer had shipped to France in 1998? Find the same result as CO2.2 using ROW_NUMBER.\n\nReturn: CustomerID, OrderID and OrderDate, one row per customer. Sort by CustomerID.\n\n• Count only orders shipped to France and placed in 1998.\n• If two orders share the latest date, keep the lower OrderID.",
       "hint": "",
       "check": "8 rows, one per customer. LACOR keeps order 10972 on 1998-03-24. BONAP has the most recent order in the report, 11076 on 1998-05-06.",
       "note": "Sorting by date and ID inside the window gives a clear winner. The final ORDER BY sorts those winners for the report.",

@@ -48,7 +48,7 @@
     {
       "lesson": "W1",
       "id": "W1.1",
-      "prompt": "For every order shipped to Norway, return OrderID, Freight, and the average Freight of the Norway orders, rounded to 2 decimals, on every row (avg_freight). Sort by OrderID.",
+      "prompt": "Put the average next to every order, so each one can be compared with it.\n\nReturn: OrderID, Freight and avg_freight, for every order shipped to Norway. Sort by OrderID.\n\n• avg_freight: the average Freight of the Norway orders, rounded to 2 decimals, the same on every row",
       "hint": "Filter with WHERE, then AVG(Freight) OVER (). The window only sees the rows WHERE kept.",
       "check": "6 rows; avg_freight is 45.92 on every row.",
       "note": "Compare with exercise 5.2, which used a scalar subquery over all orders. A subquery has its own FROM, so it ignores your WHERE; a window does not.",
@@ -68,7 +68,7 @@
     {
       "lesson": "W1",
       "id": "W1.2",
-      "prompt": "For the Condiments category (CategoryID 2), return ProductName, UnitPrice, the highest Condiments price (highest_price) and the lowest (lowest_price) on every row, and each price as a percent of the highest, rounded to 1 decimal (pct_of_highest). Sort by UnitPrice from highest to lowest, then ProductName.",
+      "prompt": "How does each condiment's price compare with the dearest one?\n\nReturn: ProductName, UnitPrice, highest_price, lowest_price and pct_of_highest, for the Condiments category (CategoryID 2). Sort by UnitPrice from highest to lowest, then ProductName.\n\n• highest_price and lowest_price: the highest and lowest Condiments price, the same on every row\n• pct_of_highest: UnitPrice as a percent of the highest, rounded to 1 decimal",
       "hint": "MAX(UnitPrice) OVER () and MIN(UnitPrice) OVER (); then 100.0 * UnitPrice / MAX(UnitPrice) OVER ().",
       "check": "12 rows; highest 43.90, lowest 10.00; Vegie-spread is at 100.0.",
       "note": "Tableau analogy: like adding WINDOW_MAX and WINDOW_MIN table calcs to a product-level view.",
@@ -88,7 +88,7 @@
     {
       "lesson": "W1",
       "id": "W1.3",
-      "prompt": "Return only the Produce products (CategoryID 7) priced above the Produce average: ProductName, UnitPrice and the average price rounded to 2 decimals (avg_price). Use a window function for the average. Sort by UnitPrice from highest to lowest.",
+      "prompt": "Which Produce items cost more than the average Produce item? Use a window function for the average.\n\nReturn: ProductName, UnitPrice and avg_price, only for products in CategoryID 7 priced above that average. Sort by UnitPrice from highest to lowest.\n\n• avg_price: the average price of all Produce items, rounded to 2 decimals",
       "hint": "You can't put a window function in WHERE. Calculate it in a CTE, then filter the CTE.",
       "check": "2 rows: Manjimup Dried Apples and Rössle Sauerkraut; avg_price 32.37.",
       "note": "This CTE-then-filter shape comes back in every later window lesson (first order per customer, top N per category, latest row per facility).",
@@ -109,7 +109,7 @@
     {
       "lesson": "W1",
       "id": "W1.4",
-      "prompt": "For orders placed in July 1996, show each order with the total freight of all July 1996 orders beside it, rounded to 2 decimals (month_freight). Sort by OrderDate, then OrderID. Return: OrderID, OrderDate, Freight, month_freight.",
+      "prompt": "Put the month's total next to every order.\n\nReturn: OrderID, OrderDate, Freight, month_freight, for orders placed in July 1996. Sort by OrderDate, then OrderID.\n\n• month_freight: the total freight of all July 1996 orders, rounded to 2 decimals, the same on every row",
       "hint": "SUM(Freight) OVER () adds up every row WHERE kept, without collapsing them.",
       "check": "22 rows; month_freight is 1288.18 on each.",
       "note": "A window total sits beside each row, so no GROUP BY is needed.",
@@ -128,7 +128,7 @@
     {
       "lesson": "W2",
       "id": "W2.1",
-      "prompt": "For Beverages and Condiments (CategoryID 1 and 2), return ProductName, CategoryName, UnitPrice, the average price of the product's own category rounded to 2 decimals (category_avg_price), and UnitPrice minus that average rounded to 2 decimals (diff_from_avg). Sort by CategoryName, then diff_from_avg from highest to lowest, then ProductName.",
+      "prompt": "How does each price compare with the average of its own category?\n\nReturn: ProductName, CategoryName, UnitPrice, category_avg_price and diff_from_avg, for Beverages and Condiments (CategoryID 1 and 2). Sort by CategoryName, then diff_from_avg from highest to lowest, then ProductName.\n\n• category_avg_price: the average price of the product's own category\n• diff_from_avg: UnitPrice minus that average\n\nRound both to 2 decimals.",
       "hint": "Join Products to Categories, then AVG(p.UnitPrice) OVER (PARTITION BY p.CategoryID).",
       "check": "24 rows; Beverages average 37.98, Condiments average 23.06. Côte de Blaye is +225.52.",
       "note": "Tableau analogy: {FIXED [Category] : AVG([Unit Price])} gives the same numbers here. The difference: a FIXED LOD ignores dimension filters, while the window only sees rows that survived WHERE.",
@@ -148,7 +148,7 @@
     {
       "lesson": "W2",
       "id": "W2.2",
-      "prompt": "For each order year and employee, return order_year, EmployeeID, the number of orders (orders), and that employee's share of all orders placed in the same year as a percent rounded to 1 decimal (pct_of_year). Sort by order_year, then EmployeeID.",
+      "prompt": "What part of each year's orders did each employee take?\n\nReturn: order_year, EmployeeID, orders and pct_of_year, one row for each year and employee. Sort by order_year, then EmployeeID.\n\n• orders: the number of orders they took that year\n• pct_of_year: their percent of all orders placed that year, rounded to 1 decimal",
       "hint": "Count orders per year and employee in a CTE first. Then divide by SUM(orders) OVER (PARTITION BY order_year). Use 100.0, not 100.",
       "check": "27 rows (9 employees × 3 years). In 1997 EmployeeID 4 has 81 orders, 19.9% of the year. Each year's percents add up to about 100.",
       "note": "The second solution skips the CTE: SUM(COUNT(*)) OVER (...) works because windows are worked out after GROUP BY. Lesson 6 explains why.",
@@ -174,7 +174,7 @@
     {
       "lesson": "W2",
       "id": "W2.3",
-      "prompt": "Find orders whose Freight is more than 4 times the average Freight of that customer's orders. Return CustomerID, OrderID, Freight and the customer's average Freight rounded to 2 decimals (cust_avg_freight). Sort by CustomerID, then OrderID.",
+      "prompt": "Which orders had unusually high freight for that customer?\n\nReturn: CustomerID, OrderID, Freight and cust_avg_freight, for orders whose Freight is more than 4 times that customer's average. Sort by CustomerID, then OrderID.\n\n• cust_avg_freight: the average Freight of that customer's orders, rounded to 2 decimals",
       "hint": "In a CTE, add AVG(Freight) OVER (PARTITION BY CustomerID). Filter in the outer query; compare with the unrounded average.",
       "check": "20 rows. GREAL order 10816 has freight 719.78 against an average of 98.87.",
       "note": "Same question as D5 (correlated subquery), but a window computes each average once per customer instead of once per order.",
@@ -195,7 +195,7 @@
     {
       "lesson": "W3",
       "id": "W3.1",
-      "prompt": "Rank ship countries by their number of orders. Return ShipCountry, orders, country_rank (RANK, 1 = most orders) and country_dense_rank (DENSE_RANK). Sort by orders from most to fewest, then ShipCountry.",
+      "prompt": "Rank ship countries by their number of orders, in two ways.\n\nReturn: ShipCountry, orders, country_rank and country_dense_rank. Sort by orders from most to fewest, then ShipCountry.\n\n• orders: the number of orders\n• country_rank: use RANK, where 1 is the most orders\n• country_dense_rank: the same with DENSE_RANK",
       "hint": "GROUP BY ShipCountry, then RANK() OVER (ORDER BY COUNT(*) DESC). The window runs after grouping, so it can rank the counts.",
       "check": "21 rows. Germany and USA share rank 1; Brazil is RANK 3 but DENSE_RANK 2. Norway is last: RANK 21, DENSE_RANK 17.",
       "note": "Tableau analogy: RANK() vs RANK_DENSE() table calcs, with Compute Using set to Ship Country.",
@@ -216,7 +216,7 @@
     {
       "lesson": "W3",
       "id": "W3.2",
-      "prompt": "For orders shipped to Germany, return each customer's first order: CustomerID, OrderID and OrderDate. If a customer placed two orders on their first day, keep the lower OrderID. Use ROW_NUMBER. Sort by CustomerID.",
+      "prompt": "What was each German customer's first order? Use ROW_NUMBER.\n\nReturn: CustomerID, OrderID and OrderDate, one row per customer, for orders shipped to Germany. Sort by CustomerID.\n\n• If a customer placed two orders on their first day, keep the lower OrderID.",
       "hint": "ROW_NUMBER() OVER (PARTITION BY CustomerID ORDER BY OrderDate, OrderID) in a CTE, then keep rn = 1.",
       "check": "11 rows. ALFKI starts with order 10643 on 1997-08-25.",
       "note": "This \"keep row 1 per group\" shape is how you pick the latest snapshot per facility at work.",
@@ -237,7 +237,7 @@
     {
       "lesson": "W4",
       "id": "W4.1",
-      "prompt": "For orders placed in July 1996, return OrderID, OrderDate, Freight and a running total of Freight in date order, rounded to 2 decimals (running_freight). When two orders share a date, the lower OrderID comes first and the total grows one order at a time. Sort by OrderDate, then OrderID.",
+      "prompt": "Watch the freight bill grow through July 1996, one order at a time.\n\nReturn: OrderID, OrderDate, Freight and running_freight, for orders placed in July 1996. Sort by OrderDate, then OrderID.\n\n• running_freight: a running total of Freight in date order, rounded to 2 decimals\n• When two orders share a date, the lower OrderID comes first, and each order still adds on its own row.",
       "hint": "SUM(Freight) OVER (ORDER BY OrderDate, OrderID ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW). Without ROWS, both orders on 1996-07-08 would show the same total.",
       "check": "22 rows. Order 10250 shows 109.82 and order 10251 shows 151.16; the month ends at 1288.18.",
       "note": "SQL Server tip: write ROWS explicitly for running totals. The default (RANGE) treats tied rows as one step and is slower.",
@@ -257,7 +257,7 @@
     {
       "lesson": "W4",
       "id": "W4.2",
-      "prompt": "For every month in the data, return order_year, order_month, net_sales (sum of UnitPrice * Quantity * (1 - Discount)), ytd_sales (a running total that restarts each January) and moving_avg_3m (the average of this month and the two before it, crossing year boundaries; the very first months average over fewer months). Round the three money columns to 2 decimals. Sort by order_year, then order_month.",
+      "prompt": "Show each month's sales with a year-to-date total and a smoother 3-month average.\n\nReturn: order_year, order_month, net_sales, ytd_sales and moving_avg_3m, for every month in the data. Sort by order_year, then order_month.\n\n• net_sales: the sum of UnitPrice * Quantity * (1 - Discount)\n• ytd_sales: a running total that restarts each January\n• moving_avg_3m: the average of this month and the two before it, even across a new year\n\nThe very first months have fewer than three to average, and that is fine. Round the three money columns to 2 decimals.",
       "hint": "Monthly totals in a CTE first. Then SUM(net_sales) OVER (PARTITION BY order_year ORDER BY order_month ROWS UNBOUNDED PRECEDING) and AVG(net_sales) OVER (ORDER BY order_year, order_month ROWS BETWEEN 2 PRECEDING AND CURRENT ROW). Round only in the final SELECT.",
       "check": "23 rows. 1997 ends with ytd_sales 617085.20. January 1998 starts again at 94222.11, while its moving average (69718.12) still includes Nov and Dec 1997.",
       "note": "May 1998 looks like a crash, but the data stops on 1998-05-06. Always check whether the last period is complete.",
@@ -281,7 +281,7 @@
     {
       "lesson": "W4",
       "id": "W4.3",
-      "prompt": "For orders placed in July 1996, show a running total of Freight that starts again for each employee, rounded to 2 decimals (running_freight). Within an employee go by OrderDate; if two share a date, the lower OrderID comes first and the total grows one order at a time. Sort by EmployeeID, OrderDate, OrderID. Return: EmployeeID, OrderID, OrderDate, Freight, running_freight.",
+      "prompt": "Watch each employee's freight grow through July 1996.\n\nReturn: EmployeeID, OrderID, OrderDate, Freight, running_freight, for orders placed in July 1996. Sort by EmployeeID, OrderDate, OrderID.\n\n• running_freight: a running total of Freight that starts again for each employee, rounded to 2 decimals\n• For each employee, go by OrderDate. If two orders share a date, the lower OrderID comes first, and each order still adds on its own row.",
       "hint": "Keep your running total and add PARTITION BY EmployeeID inside OVER.",
       "check": "22 rows. The total restarts whenever EmployeeID changes.",
       "note": "PARTITION BY restarts the window for each group and keeps every row.",
@@ -301,7 +301,7 @@
     {
       "lesson": "W5",
       "id": "W5.1",
-      "prompt": "For every month in the data, return order_year, order_month, net_sales (sum of UnitPrice * Quantity * (1 - Discount)), the previous month's net sales (prev_month_sales) and the percent change from the previous month (pct_change = 100 × (net_sales − prev) / prev). Round sales to 2 decimals and pct_change to 1 decimal. The first month has NULL in both new columns. Sort by order_year, then order_month.",
+      "prompt": "How did sales move from one month to the next?\n\nReturn: order_year, order_month, net_sales, prev_month_sales and pct_change, for every month in the data. Sort by order_year, then order_month.\n\n• net_sales: the sum of UnitPrice * Quantity * (1 - Discount), rounded to 2 decimals\n• prev_month_sales: net sales of the month before, rounded to 2 decimals\n• pct_change: 100 × (this month − month before) / month before, rounded to 1 decimal\n\nThe first month has nothing before it, so both new columns are NULL.",
       "hint": "Monthly totals in a CTE, then LAG(net_sales) OVER (ORDER BY order_year, order_month). Divide with NULLIF(prev, 0) so a zero month can never break the query.",
       "check": "23 rows. July 1996 has NULLs; January 1998 is up 32.0% on December 1997; May 1998 is down 85.2% (a partial month).",
       "note": "Tableau analogy: the 'Percent Difference From > Previous' quick table calc, i.e. LOOKUP(SUM([Sales]), -1).",
@@ -323,7 +323,7 @@
     {
       "lesson": "W5",
       "id": "W5.2",
-      "prompt": "Find every time a customer went more than 300 days between two orders. Return CustomerID, OrderID (the order that ended the gap), OrderDate, prev_order_date and days_since_prev. Order each customer's orders by OrderDate, then OrderID. Sort the result by days_since_prev from longest to shortest, then CustomerID.",
+      "prompt": "Which customers went quiet for more than 300 days between two orders?\n\nReturn: CustomerID, OrderID, OrderDate, prev_order_date and days_since_prev, one row for each such gap. Sort by days_since_prev from longest to shortest, then CustomerID.\n\n• OrderID and OrderDate: the order that ended the gap\n• prev_order_date: the date of that customer's order before it\n• days_since_prev: the days between the two\n\nPut each customer's orders in line by OrderDate, then OrderID.",
       "hint": "In a CTE: LAG(OrderDate) OVER (PARTITION BY CustomerID ORDER BY OrderDate, OrderID), then DATEDIFF(day, prev_order_date, OrderDate). Filter > 300 outside.",
       "check": "14 rows. ROMEY waited 532 days (1996-09-16 to 1998-03-02).",
       "note": "Without PARTITION BY CustomerID the \"previous order\" would often belong to a different customer. At work this is the same shape as finding facilities that went quiet and came back.",
@@ -345,7 +345,7 @@
     {
       "lesson": "W6",
       "id": "W6.1",
-      "prompt": "For each ship country, return ShipCountry, its number of orders (orders) and its share of all orders as a percent rounded to 1 decimal (pct_of_orders). Use a window function, not a subquery. Sort by orders from most to fewest, then ShipCountry.",
+      "prompt": "What part of all orders goes to each ship country? Use a window function, not a subquery.\n\nReturn: ShipCountry, orders and pct_of_orders. Sort by orders from most to fewest, then ShipCountry.\n\n• orders: the number of orders\n• pct_of_orders: the country's percent of all orders, rounded to 1 decimal",
       "hint": "100.0 * COUNT(*) / SUM(COUNT(*)) OVER (). The inner COUNT(*) is the group count; the outer SUM ... OVER () adds up all the group counts.",
       "check": "21 rows. Germany and USA are 14.7% each; Norway is 0.7%.",
       "note": "Tableau analogy: a Percent of Total quick table calc on a bar chart of countries.",
@@ -366,7 +366,7 @@
     {
       "lesson": "W6",
       "id": "W6.2",
-      "prompt": "Find the 3 products with the highest net revenue (sum of UnitPrice * Quantity * (1 - Discount) from Order Details) in each category. Return CategoryName, ProductName, net_revenue rounded to 2 decimals and rank_in_category (1 = highest; use ROW_NUMBER and break ties by ProductName). Sort by CategoryName, then rank_in_category.",
+      "prompt": "What are the 3 best-selling products in each category?\n\nReturn: CategoryName, ProductName, net_revenue and rank_in_category. Sort by CategoryName, then rank_in_category.\n\n• net_revenue: the sum of UnitPrice * Quantity * (1 - Discount) from Order Details, rounded to 2 decimals\n• rank_in_category: 1 is the highest. Use ROW_NUMBER, and break ties by ProductName.",
       "hint": "CTE 1: revenue per product with its category. CTE 2: ROW_NUMBER() OVER (PARTITION BY CategoryName ORDER BY revenue DESC, ProductName). Outer query: WHERE rank_in_category <= 3.",
       "check": "24 rows (8 categories × 3). Beverages is led by Côte de Blaye at 141396.73.",
       "note": "Swap ROW_NUMBER for RANK if tied products should both make the list; then a category can return more than 3 rows.",
@@ -389,7 +389,7 @@
     {
       "lesson": "W6",
       "id": "W6.3",
-      "prompt": "For each category, return CategoryName, the category's net revenue (category_revenue, rounded to 2 decimals), its share of all revenue as a percent rounded to 1 decimal (pct_of_total), and the name of its highest-revenue product (top_product). Net revenue is UnitPrice * Quantity * (1 - Discount). Sort by category_revenue from highest to lowest.",
+      "prompt": "Which categories bring in the money, and what is the star of each?\n\nReturn: CategoryName, category_revenue, pct_of_total and top_product, one row per category. Sort by category_revenue from highest to lowest.\n\n• category_revenue: the category's net revenue, rounded to 2 decimals\n• pct_of_total: its percent of all revenue, rounded to 1 decimal\n• top_product: the name of its highest-revenue product\n\nNet revenue is the sum of UnitPrice * Quantity * (1 - Discount).",
       "hint": "Start from revenue per product. Add SUM(revenue) OVER (PARTITION BY CategoryName), SUM(revenue) OVER () and ROW_NUMBER() OVER (PARTITION BY CategoryName ORDER BY revenue DESC, ProductName). Keep row 1 per category.",
       "check": "8 rows. Beverages leads with 267868.18 (21.2%) and Côte de Blaye; Grains/Cereals is last at 7.6%.",
       "note": "Three windows with three different scopes in one SELECT: per category, whole table, and a numbering within category. This is the shape of a typical one-page summary table.",

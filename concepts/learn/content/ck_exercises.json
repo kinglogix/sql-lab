@@ -24,7 +24,7 @@
     {
       "lesson": "CK1",
       "id": "CK1.1",
-      "prompt": "The warehouse wants to pack together any 1998 orders that one customer placed on the same day, and needs every order number involved.\n\nReturn: CustomerID, OrderDate and OrderID, for each order in dbo.Orders with an OrderDate in 1998 whose CustomerID placed at least one other order that same day. Sort by CustomerID, then OrderID.",
+      "prompt": "The warehouse wants to pack together any 1998 orders that one customer placed on the same day, and needs every order number involved.\n\nReturn: CustomerID, OrderDate and OrderID, one row per order, from dbo.Orders. Sort by CustomerID, then OrderID.\n\n• Look only at orders with an OrderDate in 1998.\n• Keep an order if the same customer placed at least one other order that day.",
       "hint": "You need to know how many share a customer and a day, without losing the separate orders.",
       "check": "6 orders from 3 customers.",
       "note": "A count over each customer and day keeps every order visible.",
@@ -45,7 +45,7 @@
     {
       "lesson": "CK1",
       "id": "CK1.2",
-      "prompt": "The Brazil rep is planning one visit in each city to start with.\n\nReturn: City, CustomerID and CompanyName, one row for each City of dbo.Customers where Country is 'Brazil': the customer whose CustomerID comes first in A to Z order. Sort by City.",
+      "prompt": "The Brazil rep is planning one visit in each city to start with.\n\nReturn: City, CustomerID and CompanyName, one row for each City in dbo.Customers where Country is 'Brazil'. Sort by City.\n\n• If a city has several customers, keep the one whose CustomerID comes first in A to Z order.",
       "hint": "Several customers can share a city. Decide what order puts the one you want first.",
       "check": "4 cities.",
       "note": "Number inside each city, keep number 1.",
@@ -66,7 +66,7 @@
     {
       "lesson": "CK1",
       "id": "CK1.3",
-      "prompt": "A courier contract in France is cheaper where the company has more than one business partner in a city.\n\nReturn: City and Companies (how many customers and suppliers together), for cities of dbo.Customers and dbo.Suppliers where Country is 'France' and the total is more than 1. Sort by City.",
+      "prompt": "A courier contract in France is cheaper where the company has more than one business partner in a city.\n\nReturn: City and Companies, for cities in France where the total is more than 1. Sort by City.\n\n• Companies: how many customers and suppliers there are together, from dbo.Customers and dbo.Suppliers",
       "hint": "The companies live in two tables. Get them into one list first, and think about which kind of stacking keeps them all.",
       "check": "2 cities: Nantes and Paris.",
       "note": "UNION would have removed the very repeats you are counting.",
@@ -87,7 +87,7 @@
     {
       "lesson": "CK2",
       "id": "CK2.1",
-      "prompt": "Before a sales report goes out, the controller wants proof of what the join to order lines does to 1997 freight.\n\nReturn: two rows with Step, RowsCounted and Freight, for orders with an OrderDate in 1997. One row has Step 'Before join' (dbo.Orders alone), one has Step 'After join' (inner joined to dbo.[Order Details] on OrderID). Sort by Step.",
+      "prompt": "Before a sales report goes out, the controller wants proof of what the join to order lines does to 1997 freight.\n\nReturn: Step, RowsCounted and Freight, two rows, for orders with an OrderDate in 1997. Sort by Step.\n\n• Step 'Before join': the rows and total Freight of dbo.Orders alone\n• Step 'After join': the same after an inner join to dbo.[Order Details] on OrderID",
       "hint": "Ask the same two things twice, once with the join and once without.",
       "check": "2 rows. Before the join there are 408 orders.",
       "note": "A difference between the rows is the doubling to fix.",
@@ -107,7 +107,7 @@
     {
       "lesson": "CK2",
       "id": "CK2.2",
-      "prompt": "A regional manager needs sales and freight side by side for Austria, Norway and Portugal, and the freight must match the order table.\n\nReturn: ShipCountry, Orders (number of orders), Sales (UnitPrice x Quantity x (1 - Discount), rounded to 2 decimals) and Freight (sum of Freight), for orders in dbo.Orders with a ShipCountry of 'Austria', 'Norway' or 'Portugal' and an OrderDate in 1997, using dbo.[Order Details] for Sales. Sort by ShipCountry.",
+      "prompt": "A regional manager needs sales and freight side by side for Austria, Norway and Portugal, and the freight must match the order table.\n\nReturn: ShipCountry, Orders, Sales and Freight, for orders with an OrderDate in 1997 and a ShipCountry of 'Austria', 'Norway' or 'Portugal'. Sort by ShipCountry.\n\n• Orders: the number of orders\n• Sales: UnitPrice x Quantity x (1 - Discount) from dbo.[Order Details], added up and rounded to 2 decimals\n• Freight: the sum of Freight from dbo.Orders, each order counted once",
       "hint": "Freight belongs to the order and sales to its lines. What should one row be when you add them up?",
       "check": "3 countries.",
       "note": "Bring the lines to one row per order before joining.",
@@ -128,7 +128,7 @@
     {
       "lesson": "CK2",
       "id": "CK2.3",
-      "prompt": "Marketing's last regional count did not add up to the customer total, because rows with no region were left out.\n\nReturn: Region (shown as 'No region' where Region is NULL) and Customers (how many), from dbo.Customers. Sort by Customers, largest first, then Region.",
+      "prompt": "Marketing's last regional count did not add up to the customer total, because rows with no region were left out.\n\nReturn: Region and Customers, from dbo.Customers. Sort by Customers, largest first, then Region.\n\n• Region: show 'No region' where it is NULL\n• Customers: how many",
       "hint": "Empty values still form a group. Give it a name, and check the counts add to the whole table.",
       "check": "The counts add to 91. 60 have no region.",
       "note": "Every customer lands in exactly one row.",

@@ -632,7 +632,7 @@
   {
    "lesson": "G3",
    "id": "G3.3",
-   "prompt": "For items 301 to 312, return: ItemID, Name, owner_id (the CharacterID, or 0 when the item belongs to everyone), sorted by ItemID.",
+   "prompt": "The shop wants an owner number on every item, even the ones that belong to everyone.\n\nReturn: ItemID, Name, owner_id, for items 301 to 312, sorted by ItemID.\n\n• owner_id: the CharacterID, or 0 when the item belongs to everyone",
    "hint": "ISNULL(column, replacement) swaps a NULL for something else.",
    "check": "12 rows; the first is 301, Neon Halo, 0.",
    "note": "ISNULL(CharacterID, 0) shows 0 wherever CharacterID is empty. The universal items are the ones with no owner.",
@@ -651,7 +651,7 @@
   {
    "lesson": "G3",
    "id": "G3.4",
-   "prompt": "For the player rows in matches 5166 and 5167, return: MatchID, PlayerID, Kills, Deaths, kills_per_death (Kills divided by Deaths, as a decimal, rounded to 2; show NULL when Deaths is 0), sorted by MatchID then PlayerID.",
+   "prompt": "How many kills did each player get for every death?\n\nReturn: MatchID, PlayerID, Kills, Deaths, kills_per_death, for the player rows in matches 5166 and 5167, sorted by MatchID then PlayerID.\n\nkills_per_death is Kills divided by Deaths:\n• Keep the decimals, rounded to 2 places.\n• Show NULL when Deaths is 0.",
    "hint": "NULLIF(Deaths, 0) turns a zero into NULL, and dividing by NULL gives NULL instead of an error.",
    "check": "12 rows; the first is 5166, 1003, 6, 8, 0.75.",
    "note": "NULLIF(x, 0) returns NULL when x is 0. That is the safe-division habit: never divide by a bare column that could be zero.",
@@ -1160,7 +1160,7 @@
   {
    "lesson": "G6",
    "id": "G6.1",
-   "prompt": "Label the first 12 Ranked matches (lowest MatchID first): under 400 seconds is 'Short', 400 to 699 is 'Medium', 700 or more is 'Long'. Return: MatchID, DurationSec, length_label.",
+   "prompt": "Give the first 12 Ranked matches (lowest MatchID first) a length label.\n\nReturn: MatchID, DurationSec, length_label.\n\n• 'Short': under 400 seconds\n• 'Medium': 400 to 699\n• 'Long': 700 or more",
    "hint": "CASE WHEN ... THEN ... ELSE ... END, the first true WHEN wins.",
    "check": "12 rows; the first is 5001, 705, Long.",
    "note": "Order your WHENs from most specific to least. Once one matches, the rest are skipped.",
@@ -1180,7 +1180,7 @@
   {
    "lesson": "G6",
    "id": "G6.2",
-   "prompt": "Using only purchases that were not refunded, sort them into size bands by Gems: under 300 is 'Small', 300 to 999 is 'Medium', 1000 or more is 'Large'. Return: size_band, purchases (count), total_gems (sum of Gems), biggest total first.",
+   "prompt": "Do small or large purchases bring in more gems? Use only purchases that were not refunded.\n\nReturn: size_band, purchases, total_gems, biggest total first.\n\nsize_band goes by Gems:\n• 'Small': under 300\n• 'Medium': 300 to 999\n• 'Large': 1000 or more\n\npurchases is the count, and total_gems is the sum of Gems.",
    "hint": "CASE goes in SELECT and again in GROUP BY. A refund leaves a RefundedAt date; a kept purchase leaves it NULL.",
    "check": "3 bands; Large has 255 purchases.",
    "note": "SQL Server does not let GROUP BY use the alias from SELECT, so the CASE is repeated (or wrapped in a CTE).",
@@ -1221,7 +1221,7 @@
   {
    "lesson": "G6",
    "id": "G6.4",
-   "prompt": "Give new players tier points: Bronze 1, Silver 2, Gold 3, Platinum 4, Diamond 5, and 0 for no Tier. Return: Handle, Tier, tier_points for players who joined on or after 2026-08-15, sorted by Handle.",
+   "prompt": "Give new players points for their tier.\n\nReturn: Handle, Tier, tier_points, for players who joined on or after 2026-08-15, sorted by Handle.\n\n• Bronze 1, Silver 2, Gold 3, Platinum 4, Diamond 5\n• No Tier: 0",
    "hint": "ELSE catches both NULL and anything unlisted.",
    "check": "9 rows; the first is BraveMarmot16, Platinum, 4.",
    "note": "A NULL Tier matches none of the WHENs, so it falls through to ELSE.",
@@ -1240,7 +1240,7 @@
   {
    "lesson": "G6",
    "id": "G6.5",
-   "prompt": "List the items that belong to everyone (CharacterID is NULL), sorted by rarity in this order: Common, Rare, Epic, Legendary, then by Name. Return: Name, Rarity, PriceGems.",
+   "prompt": "List the items that belong to everyone (CharacterID is NULL), from the most common to the rarest.\n\nReturn: Name, Rarity, PriceGems.\n\nSort by rarity in this order: Common, Rare, Epic, Legendary. Inside each rarity, sort by Name.",
    "hint": "CASE can go inside ORDER BY and give each rarity a sort number.",
    "check": "8 rows; the first is Confetti Trail, Common, 150.",
    "note": "A plain sort would put Epic before Rare (alphabetical). A CASE in ORDER BY gives each word the position you want.",
@@ -1260,7 +1260,7 @@
   {
    "lesson": "G6",
    "id": "G6.6",
-   "prompt": "List players from Korea (code 'KR') ordered by Tier from the top: Diamond, Platinum, Gold, Silver, Bronze, with players who have no Tier last; break ties by Handle. Return: Handle, Tier.",
+   "prompt": "List players from Korea (code 'KR'), from the top tier down.\n\nReturn: Handle, Tier.\n\nSort by Tier in this order: Diamond, Platinum, Gold, Silver, Bronze, then players who have no Tier. Inside each tier, sort by Handle.",
    "hint": "Give no-Tier a high sort number in the CASE.",
    "check": "13 rows; the first is CosmicFalcon, Platinum.",
    "note": "NULL needs its own WHEN Tier IS NULL (or an ELSE) in the CASE, because a NULL never equals anything.",
@@ -1299,7 +1299,7 @@
   {
    "lesson": "G6",
    "id": "G6.8",
-   "prompt": "For each item Rarity, return: Rarity, kept_gems (sum of Gems on purchases that were not refunded), refunded_gems (sum of Gems on refunded purchases), sorted by Rarity. If a rarity has none of a kind, use 0.",
+   "prompt": "How many gems did the shop keep, and how many did it give back?\n\nReturn: Rarity, kept_gems, refunded_gems, for each item Rarity, sorted by Rarity.\n\n• kept_gems: the sum of Gems on purchases that were not refunded\n• refunded_gems: the sum of Gems on refunded purchases\n\nIf a rarity has none of a kind, use 0.",
    "hint": "Two SUM(CASE ...) columns in one query; ELSE 0.",
    "check": "4 rows; the first is Common, 106837, 5145.",
    "note": "Putting ELSE 0 means every row adds something to the SUM, so you never get NULL for an empty kind.",
@@ -1395,7 +1395,7 @@
   {
    "lesson": "G7",
    "id": "G7.5",
-   "prompt": "First total the Gems of non-refunded purchases per player, then summarize those totals. Return one row: buyers (how many players have a total), avg_spend (the average of the totals, rounded to 1 decimal).",
+   "prompt": "How much does a typical buyer spend? First total the Gems of non-refunded purchases per player, then summarize those totals.\n\nReturn: buyers, avg_spend (one row).\n\n• buyers: how many players have a total\n• avg_spend: the average of the totals, rounded to 1 decimal",
    "hint": "The inner query in FROM needs an alias.",
    "check": "One row: 160, 4800.8.",
    "note": "A subquery in FROM acts like a temporary table. Here it has one row per player, and the outer query averages those rows.",
@@ -1415,7 +1415,7 @@
   {
    "lesson": "G7",
    "id": "G7.6",
-   "prompt": "Count each player's matches (rows in MatchPlayers), then summarize. Return one row: players_played (players with at least one match), avg_matches (the average matches per player, rounded to 1 decimal).",
+   "prompt": "How many matches does a typical player play? First count each player's matches (rows in MatchPlayers), then summarize.\n\nReturn: players_played, avg_matches (one row).\n\n• players_played: players with at least one match\n• avg_matches: the average matches per player, rounded to 1 decimal",
    "hint": "Group first in a subquery, average second.",
    "check": "One row: 179, 23.5.",
    "note": "You cannot AVG(COUNT(*)) in one step. Count in the inner query, average in the outer one.",
@@ -1667,7 +1667,7 @@
   {
    "lesson": "G9",
    "id": "G9.3",
-   "prompt": "Use two CTEs. First: games and wins per player (SUM of Won). Second: add win_pct (percent won, rounded to 1 decimal) for players with at least 30 games. Then return: Handle, games, win_pct for those with win_pct under 40, lowest first (break ties by Handle).",
+   "prompt": "Which regular players are losing the most? Use two CTEs.\n\nReturn: Handle, games, win_pct, for those with win_pct under 40, lowest first (break ties by Handle).\n\n• First: games and wins for each player (wins is the SUM of Won).\n• Second: win_pct for players with at least 30 games. That is the percent won, rounded to 1 decimal.",
    "hint": "The second CTE reads from the first; separate CTEs with a comma, not a second WITH.",
    "check": "9 rows; the first is QuietOtter4, 37, 13.5.",
    "note": "Chained CTEs build the answer in small, named steps. Each one only needs to do one thing.",
@@ -1687,7 +1687,7 @@
   {
    "lesson": "G9",
    "id": "G9.4",
-   "prompt": "Chain two CTEs. First: the gems of non-refunded purchases per month (year and month of PurchasedAt). Second: the average of those monthly totals. Then return the months whose total is above that average. Return: yr, mo, gems, sorted by yr then mo.",
+   "prompt": "In which months did the shop sell more than in an average month? Chain two CTEs.\n\nReturn: yr, mo, gems, for months whose total is above the average, sorted by yr then mo.\n\n• First: the gems of non-refunded purchases for each month (the year and month of PurchasedAt).\n• Second: the average of those monthly totals.",
    "hint": "YEAR(PurchasedAt) and MONTH(PurchasedAt); the second CTE is one number.",
    "check": "5 rows; the first is 2025, 12, 65862.",
    "note": "Joining a one-row CTE to the monthly one (or using a subquery) lets you compare every month with the typical month.",
@@ -1707,7 +1707,7 @@
   {
    "lesson": "G10",
    "id": "G10.1",
-   "prompt": "For the items that belong to everyone (CharacterID is NULL), return: Name, Rarity, PriceGems, rarity_avg (the average PriceGems among these items of the same Rarity, rounded to 1 decimal, shown on every row), sorted by Rarity then Name.",
+   "prompt": "How does each shared item's price compare with others of its rarity?\n\nReturn: Name, Rarity, PriceGems, rarity_avg, for the items that belong to everyone (CharacterID is NULL), sorted by Rarity then Name.\n\n• rarity_avg: the average PriceGems of these items with the same Rarity, rounded to 1 decimal, shown on every row",
    "hint": "AVG(...) OVER (PARTITION BY Rarity), after you filter with WHERE.",
    "check": "8 rows; the first is Confetti Trail, Common, 150, 176.7.",
    "note": "A window average keeps every row and adds the group's average beside it. WHERE runs first, so only the universal items are averaged.",
@@ -1726,7 +1726,7 @@
   {
    "lesson": "G10",
    "id": "G10.2",
-   "prompt": "For match 5001, return each player row with: PlayerID, Team, Kills, team_kills (the total Kills of that player's Team in the match), sorted by Team then PlayerID.",
+   "prompt": "How much of the team's work did each player do in match 5001?\n\nReturn: PlayerID, Team, Kills, team_kills, for each player row of that match, sorted by Team then PlayerID.\n\n• team_kills: the total Kills of that player's Team in the match",
    "hint": "SUM(Kills) OVER (PARTITION BY Team).",
    "check": "6 rows; the first is 1034, Blue, 4, 13.",
    "note": "PARTITION BY is like GROUP BY for windows, except the rows stay separate.",
@@ -1745,7 +1745,7 @@
   {
    "lesson": "G10",
    "id": "G10.3",
-   "prompt": "Number the characters from oldest release to newest (ties by Name get the next numbers in Name order). Return: release_order (1 for the oldest), Name, ReleasedOn, sorted by release_order.",
+   "prompt": "Number the characters from oldest release to newest.\n\nReturn: release_order, Name, ReleasedOn, sorted by release_order.\n\n• release_order: 1 for the oldest\n• If two were released on the same day, go by Name.",
    "hint": "ROW_NUMBER() OVER (ORDER BY ...).",
    "check": "25 rows; the first is 1, Dunmarrow, 2024-01-30.",
    "note": "ROW_NUMBER gives every row a different number. If your ORDER BY has ties, add another column so the numbers are stable.",
@@ -1803,7 +1803,7 @@
   {
    "lesson": "G10",
    "id": "G10.6",
-   "prompt": "For each character with at least 100 games in dbo.MatchPlayers, return: Name, games, win_pct (percent of games won, 1 decimal) and win_rank (1 = highest win_pct, ties share a rank), ordered by win_rank then Name.",
+   "prompt": "Which characters win most often?\n\nReturn: Name, games, win_pct and win_rank, for each character with at least 100 games in dbo.MatchPlayers, ordered by win_rank then Name.\n\n• win_pct: the percent of games won, rounded to 1 decimal\n• win_rank: 1 is the highest win_pct, and ties share a rank",
    "hint": "MatchPlayers.Won is 0 or 1, so SUM(Won) counts wins. Put the aggregate in a CTE, then RANK() OVER (ORDER BY ...) on top.",
    "check": "17 characters. Two characters tie for 3rd.",
    "note": "RANK leaves a gap after a tie (3, 3, 5); DENSE_RANK would not (3, 3, 4).",
@@ -1845,7 +1845,7 @@
   {
    "lesson": "G10",
    "id": "G10.8",
-   "prompt": "For PlayerID 1056 and non-refunded purchases only, return: PurchaseID, PurchasedAt, Gems, running_gems (the total so far, in order of PurchasedAt then PurchaseID), sorted by PurchasedAt then PurchaseID.",
+   "prompt": "Watch one player's spending add up.\n\nReturn: PurchaseID, PurchasedAt, Gems, running_gems, for PlayerID 1056 and non-refunded purchases only, sorted by PurchasedAt then PurchaseID.\n\n• running_gems: the total so far, going by PurchasedAt then PurchaseID",
    "hint": "ORDER BY PurchasedAt, PurchaseID inside OVER, with ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW.",
    "check": "23 rows; the first is 9096, 2025-11-07 19:04:40, 600, 600.",
    "note": "Adding PurchaseID to the ORDER BY makes the order stable if two purchases share a time.",
@@ -1965,7 +1965,7 @@
   {
    "lesson": "G11",
    "id": "G11.1",
-   "prompt": "Of all non-refunded gems spent, which countries account for 5% or more? Leave out players with no Country. Return: Country, gems, share_pct (percent of all gems spent by players with a Country, rounded to 1 decimal), biggest first.",
+   "prompt": "Which countries account for 5% or more of the gems spent?\n\nReturn: Country, gems, share_pct, biggest first.\n\n• gems: the gems spent on non-refunded purchases\n• share_pct: the country's percent of those gems, rounded to 1 decimal\n\nLeave out players with no Country, from the total as well.",
    "hint": "Join Purchases to Players, group by Country, divide by the grand total.",
    "check": "6 rows; the first is US, 205250, 27.1.",
    "note": "Decide which total you are dividing by first: here it is all kept gems from players with a Country, so filter before you total.",
@@ -1986,7 +1986,7 @@
   {
    "lesson": "G11",
    "id": "G11.2",
-   "prompt": "For each Season, find the Mode with the most matches (if two tie, take the one that comes first alphabetically). Return: season (Seasons.Name), Mode, matches, sorted by season's start date.",
+   "prompt": "What did people play most in each season?\n\nReturn: season, Mode, matches, one row per season, sorted by season's start date.\n\n• season: the season's name (Seasons.Name)\n• Mode: the one with the most matches. If two tie, take the one that comes first alphabetically.",
    "hint": "Count per season and mode, then number the modes inside each season.",
    "check": "4 rows; the first is Ember Rise, Ranked, 82.",
    "note": "Join, group, number, filter: four small steps, each one a skill you already have.",
@@ -2007,7 +2007,7 @@
   {
    "lesson": "G11",
    "id": "G11.3",
-   "prompt": "For each Role, find the most-picked character (most rows in MatchPlayers; if tied, the one first alphabetically by Name). Return: Role, Name, games, role_share_pct (that character's percent of all the games for characters of that Role, rounded to 1 decimal), sorted by Role.",
+   "prompt": "Who is the most-picked character of each Role?\n\nReturn: Role, Name, games, role_share_pct, one row per Role, sorted by Role.\n\n• games: the character's rows in MatchPlayers\n• Name: the character with the most games. If tied, take the one that comes first alphabetically.\n• role_share_pct: that character's percent of all the games played with that Role, rounded to 1 decimal",
    "hint": "Games per character first; then a window total per Role and a row number per Role.",
    "check": "5 rows; the first is Guardian, Zephra, 274, 36.5.",
    "note": "Two windows over the same grouped rows: one totals the role, one numbers the characters.",
@@ -2049,7 +2049,7 @@
   {
    "lesson": "G12",
    "id": "G12.2",
-   "prompt": "The shop lead wants the first four months of 2026 side by side.\n\nReturn: MonthStart (the first day of the month), Purchases (how many) and Gems (the sum of Gems), from dbo.Purchases, for PurchasedAt from January through April 2026. Include refunded purchases. Sort by MonthStart.",
+   "prompt": "The shop lead wants the first four months of 2026 side by side.\n\nReturn: MonthStart, Purchases and Gems, from dbo.Purchases, for PurchasedAt from January through April 2026. Sort by MonthStart.\n\n• MonthStart: the first day of the month\n• Purchases: how many\n• Gems: the sum of Gems\n\nInclude refunded purchases.",
    "hint": "Every purchase in one month needs the same label, with the year in it.",
    "check": "4 rows. March has 149 purchases.",
    "note": "Label each month by its first day, then group on that label.",
@@ -2069,7 +2069,7 @@
   {
    "lesson": "G12",
    "id": "G12.3",
-   "prompt": "Support wants to see how long players waited between buying and being refunded, for refunds made in May 2026.\n\nReturn: PurchaseID and DaysToRefund (table dbo.Purchases; days from PurchasedAt to RefundedAt) for purchases with a RefundedAt in May 2026. Sort by DaysToRefund from highest to lowest, then by PurchaseID.",
+   "prompt": "Support wants to see how long players waited between buying and being refunded, for refunds made in May 2026.\n\nReturn: PurchaseID and DaysToRefund (table dbo.Purchases) for purchases with a RefundedAt in May 2026. Sort by DaysToRefund from highest to lowest, then by PurchaseID.\n\n• DaysToRefund: days from PurchasedAt to RefundedAt",
    "hint": "Which date decides whether a row belongs to May? Which date does the counting start from?",
    "check": "9 rows. Purchase 9817 is first, with 10 days.",
    "note": "DATEDIFF counts midnights crossed, so a refund on the same day is 0.",
@@ -2089,7 +2089,7 @@
   {
    "lesson": "G12",
    "id": "G12.4",
-   "prompt": "The events planner is checking the season calendar.\n\nReturn: Name, DaysLong and FirstMonthEnd (table dbo.Seasons). DaysLong counts every day of the season, including both StartsOn and EndsOn. FirstMonthEnd is the last day of the month in which the season starts. Sort by SeasonID.",
+   "prompt": "The events planner is checking the season calendar.\n\nReturn: Name, DaysLong and FirstMonthEnd (table dbo.Seasons). Sort by SeasonID.\n\n• DaysLong: every day of the season, including both StartsOn and EndsOn\n• FirstMonthEnd: the last day of the month in which the season starts",
    "hint": "Count a short stretch by hand, such as Monday to Friday, and compare it with what a gap between two dates gives.",
    "check": "4 rows. Ember Rise lasts 92 days.",
    "note": "A gap counts the steps between dates, so counting both ends takes one more.",
@@ -2128,7 +2128,7 @@
   {
    "lesson": "G12",
    "id": "G3.6",
-   "prompt": "For refunded purchases of 1,500 gems or more, return: PurchaseID, PurchasedAt, RefundedAt, days_to_refund (days from PurchasedAt to RefundedAt, using DATEDIFF with day), sorted by PurchaseID.",
+   "prompt": "How long did the big refunds take?\n\nReturn: PurchaseID, PurchasedAt, RefundedAt, days_to_refund, for refunded purchases of 1,500 gems or more, sorted by PurchaseID.\n\n• days_to_refund: days from PurchasedAt to RefundedAt, using DATEDIFF with day",
    "hint": "DATEDIFF(day, start, end).",
    "check": "4 rows; the first is 9297, 2025-12-26 10:30:52, 2025-12-28 21:28:32, 2.",
    "note": "DATEDIFF(day, a, b) counts the midnights between a and b. The start comes first, then the end.",
@@ -2147,7 +2147,7 @@
   {
    "lesson": "G12",
    "id": "G5.12",
-   "prompt": "For each season, return: Name, season_days (days from StartsOn to EndsOn, both included), matches and active_players (distinct players who played), in season order.",
+   "prompt": "How busy was each season?\n\nReturn: Name, season_days, matches and active_players, for each season, in season order.\n\n• season_days: days from StartsOn to EndsOn, both included\n• matches: how many matches were played\n• active_players: how many different players took part",
    "hint": "DATEDIFF(day, start, end) is one short of both-ends-included. COUNT(DISTINCT ...) avoids double counting after the joins.",
    "check": "4 seasons; the busiest has 196 matches... check your own rows against 125, 200, 179 and 196.",
    "note": "Joining Matches to MatchPlayers repeats each match six times, so count DISTINCT MatchID.",
@@ -2164,7 +2164,7 @@
   {
    "lesson": "G13",
    "id": "G13.1",
-   "prompt": "The shop page wants character and skin in separate columns for the Legendary skins.\n\nReturn: ItemID, CharacterName and SkinName (table dbo.Items) for Legendary items (Rarity 'Legendary') whose Name contains a colon, such as 'Vexra: Paper Lantern'. CharacterName is the text before the colon. SkinName is the text after the colon and the space. Sort by ItemID.",
+   "prompt": "The shop page wants character and skin in separate columns for the Legendary skins.\n\nReturn: ItemID, CharacterName and SkinName (table dbo.Items) for Legendary items (Rarity 'Legendary') whose Name contains a colon, such as 'Vexra: Paper Lantern'. Sort by ItemID.\n\n• CharacterName: the text before the colon\n• SkinName: the text after the colon and the space",
    "hint": "The colon sits in a different place in each name, so find it first. How many characters after it does the skin name begin?",
    "check": "4 rows. The last is Vexra, Paper Lantern.",
    "note": "CHARINDEX gives the place of the colon, and both cuts are measured from it.",
@@ -2184,7 +2184,7 @@
   {
    "lesson": "G13",
    "id": "G13.2",
-   "prompt": "The server team needs a code for every map that has been played.\n\nReturn: Map and MapCode (table dbo.Matches), one row for each different map. MapCode is the map name in capital letters with each space swapped for a hyphen, such as CINDER-MARKET. Sort by Map.",
+   "prompt": "The server team needs a code for every map that has been played.\n\nReturn: Map and MapCode (table dbo.Matches), one row for each different map. Sort by Map.\n\n• MapCode: the map name in capital letters with each space swapped for a hyphen, such as CINDER-MARKET",
    "hint": "Two changes to the same text, and each map should appear once.",
    "check": "6 rows.",
    "note": "UPPER and REPLACE can wrap each other in either order.",
@@ -2203,7 +2203,7 @@
   {
    "lesson": "G13",
    "id": "G13.3",
-   "prompt": "The patch notes list the characters of each role on a single line.\n\nReturn: Role and Characters (table dbo.Characters), where Characters is the Name values of that role in A to Z order, separated by a comma and a space. Sort by Role.",
+   "prompt": "The patch notes list the characters of each role on a single line.\n\nReturn: Role and Characters (table dbo.Characters). Sort by Role.\n\n• Characters: the Name values of that role in A to Z order, separated by a comma and a space",
    "hint": "One row per role. How do many names become one value, and how do you say their order?",
    "check": "5 rows, one for each role.",
    "note": "STRING_AGG is an aggregate, so GROUP BY decides what shares a line.",
@@ -2223,7 +2223,7 @@
   {
    "lesson": "G13",
    "id": "G13.4",
-   "prompt": "A support agent is checking Japan's Gold players, whose handles often end in a number.\n\nReturn: Handle and Suffix (table dbo.Players) for players with Country 'JP' and Tier 'Gold'. Suffix is the last 2 characters of Handle as a whole number, or NULL if they are not a number. Sort by PlayerID.",
+   "prompt": "A support agent is checking Japan's Gold players, whose handles often end in a number.\n\nReturn: Handle and Suffix (table dbo.Players) for players with Country 'JP' and Tier 'Gold'. Sort by PlayerID.\n\n• Suffix: the last 2 characters of Handle as a whole number, or NULL if they are not a number",
    "hint": "Cut the end off first, then think about which conversion can cope with letters.",
    "check": "4 rows. RustyBiscuit75 gives 75.",
    "note": "Not every handle ends in digits, so a conversion that returns NULL is the safe one.",
@@ -2341,7 +2341,7 @@
   {
    "lesson": "G14",
    "id": "G14.4",
-   "prompt": "The shop team wants countries where people play but nobody has ever bought a Legendary item.\n\nReturn: Country, each once, for countries of dbo.Players (leave out players with no Country) where no player has a purchase of an item with Rarity 'Legendary' (dbo.Purchases and dbo.Items; refunded purchases count). Sort by Country.",
+   "prompt": "The shop team wants countries where people play but nobody has ever bought a Legendary item.\n\nReturn: Country, each once, from dbo.Players. Sort by Country.\n\n• Keep a country if none of its players has a purchase of an item with Rarity 'Legendary'.\n• Refunded purchases count.\n• Leave out players with no Country.\n\nPurchases are in dbo.Purchases and items in dbo.Items.",
    "hint": "List every country first. Which countries must come off it?",
    "check": "Countries with no Legendary purchase at all.",
    "note": "Compare the full list with the list of buyers’ countries.",
@@ -2362,7 +2362,7 @@
   {
    "lesson": "G15",
    "id": "G15.1",
-   "prompt": "Support is checking for double charges: any player with more than one purchase on the same day.\n\nReturn: PlayerID, PurchaseDay (the date of PurchasedAt) and Purchases (how many), from dbo.Purchases, only where there is more than one, for PurchasedAt in January 2026. Sort by PlayerID, then PurchaseDay.",
+   "prompt": "Support is checking for double charges: any player with more than one purchase on the same day.\n\nReturn: PlayerID, PurchaseDay and Purchases, from dbo.Purchases, for PurchasedAt in January 2026. Sort by PlayerID, then PurchaseDay.\n\n• PurchaseDay: the date of PurchasedAt\n• Purchases: how many that day, only where there is more than one",
    "hint": "PurchasedAt holds a time too. What has to match for two purchases to count as the same day?",
    "check": "One row per player and day with two or more.",
    "note": "Cut the time off before grouping.",
@@ -2404,7 +2404,7 @@
   {
    "lesson": "G15",
    "id": "G15.3",
-   "prompt": "Finance wants proof that joining purchases to items loses no purchases and no gems.\n\nReturn: two rows with Step, RowsCounted and Gems. One row has Step 'Before join' (dbo.Purchases alone), one has Step 'After join' (inner joined to dbo.Items on ItemID). Sort by Step.",
+   "prompt": "Finance wants proof that joining purchases to items loses no purchases and no gems.\n\nReturn: Step, RowsCounted and Gems, two rows. Sort by Step.\n\n• Step 'Before join': the rows and total Gems of dbo.Purchases alone\n• Step 'After join': the same after an inner join to dbo.Items on ItemID",
    "hint": "Ask the same two things twice, once with the join and once without.",
    "check": "2 rows that agree.",
    "note": "Matching rows and totals mean the join is safe.",
@@ -2424,7 +2424,7 @@
   {
    "lesson": "G15",
    "id": "G15.4",
-   "prompt": "A dashboard's tier counts do not add up to the number of accounts, because some players have never been ranked.\n\nReturn: Tier (shown as 'Unranked' where Tier is NULL) and Players (how many), from dbo.Players. Sort by Players, most first, then Tier.",
+   "prompt": "A dashboard's tier counts do not add up to the number of accounts, because some players have never been ranked.\n\nReturn: Tier and Players, from dbo.Players. Sort by Players, most first, then Tier.\n\n• Tier: show 'Unranked' where it is NULL\n• Players: how many",
    "hint": "Empty values still form a group. Check that the counts add to everyone.",
    "check": "The counts add to 200.",
    "note": "Every account lands in exactly one row.",
@@ -2445,7 +2445,7 @@
   {
    "lesson": "G16",
    "id": "G16.1",
-   "prompt": "The shop lead wants to see the top quarter of spenders.\n\nReturn: PlayerID and Spent (sum of Gems), for players in the first of four equal groups by Spent, highest first (ties by PlayerID), from dbo.Purchases, counting only purchases with no RefundedAt. Sort by Spent, highest first, then PlayerID.",
+   "prompt": "The shop lead wants to see the top quarter of spenders.\n\nReturn: PlayerID and Spent, for the players in the top quarter. Sort by Spent, highest first, then PlayerID.\n\n• Spent: the sum of Gems in dbo.Purchases, counting only purchases with no RefundedAt\n• The top quarter: cut the players into four equal groups by Spent, highest first (ties by PlayerID), and keep the first group.",
    "hint": "One total per player comes before any grouping into quarters.",
    "check": "The top quarter of players who kept a purchase.",
    "note": "NTILE runs over one row per player.",
@@ -2466,7 +2466,7 @@
   {
    "lesson": "G16",
    "id": "G16.2",
-   "prompt": "The retention team wants player 1197's runs of daily play in March 2026.\n\nReturn: FirstDay, LastDay and Days, one row for each run of calendar days with at least one match, for PlayerID 1197, from dbo.MatchPlayers and dbo.Matches (the date of PlayedAt). Sort by FirstDay.",
+   "prompt": "The retention team wants player 1197's runs of daily play in March 2026.\n\nReturn: FirstDay, LastDay and Days, one row for each run, for PlayerID 1197. Sort by FirstDay.\n\n• A run is calendar days in a row with at least one match each. One day on its own counts as a run.\n• Days: how many days it lasted\n\nUse dbo.MatchPlayers and dbo.Matches (the date of PlayedAt).",
    "hint": "Several matches can share a day. What should one row be before you look for runs?",
    "check": "One row for each unbroken run.",
    "note": "One row per day, then day minus its number.",
@@ -2488,7 +2488,7 @@
   {
    "lesson": "G16",
    "id": "G16.3",
-   "prompt": "The community manager asks whether players who joined in the first quarter of 2026 were still playing from July.\n\nReturn: JoinMonth (the first day of the month of JoinedOn), Joined (players) and Active (how many of them have a match with PlayedAt on or after July 1, 2026), for JoinedOn from January through March 2026, from dbo.Players, dbo.MatchPlayers and dbo.Matches. Sort by JoinMonth.",
+   "prompt": "The community manager asks whether players who joined in the first quarter of 2026 were still playing from July.\n\nReturn: JoinMonth, Joined and Active, one row for each month of JoinedOn from January through March 2026. Sort by JoinMonth.\n\n• JoinMonth: the first day of the month\n• Joined: how many players joined\n• Active: how many of them have a match with PlayedAt on or after July 1, 2026\n\nUse dbo.Players, dbo.MatchPlayers and dbo.Matches.",
    "hint": "Settle yes or no for each player before you count by month.",
    "check": "3 months.",
    "note": "One row per player, then group by month.",
@@ -2509,7 +2509,7 @@
   {
    "lesson": "G16",
    "id": "G16.4",
-   "prompt": "The operations team wants matches per day for the two weeks from September 18 to October 1, 2026, with quiet days shown as 0.\n\nReturn: Day and Matches, from dbo.Matches (the date of PlayedAt), for every day from September 18 to October 1, 2026. Sort by Day.",
+   "prompt": "The operations team wants matches per day for the two weeks from September 18 to October 1, 2026, with quiet days shown as 0.\n\nReturn: Day and Matches, one row for every day from September 18 to October 1, 2026, from dbo.Matches. Sort by Day.\n\n• Matches: how many were played that day (the date of PlayedAt)",
    "hint": "A day with no matches has no row in the table. Where will its row come from?",
    "check": "14 rows.",
    "note": "Build the days first, then count matches against them.",
