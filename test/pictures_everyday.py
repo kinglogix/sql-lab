@@ -1,4 +1,4 @@
-"""The five dates and text pictures (src/pictures/everyday.js) in their lessons: every step (and part) reachable with Step, captions
+"""The six dates and text pictures (src/pictures/everyday.js) in their lessons: every step (and part) reachable with Step, captions
 change, no sideways scroll, nothing cut, text at least 12px, reduced motion steps without animating, and every SQL shown returns
 (site/engine.js, on tables made here from the same facts) exactly what is drawn. Trailing spaces are the one place the engine differs
 from SQL Server (GROUP BY and =): the labels below give the same groups in both.
@@ -18,6 +18,7 @@ SLIPS_T = table('SlipID PlacedAt', 'INTEGER TEXT', [[1, '2026-06-01 08:00:00'], 
 SLIPS_C = table('SlipID OrderDate', 'INTEGER TEXT', [[1, '2025-06-03'], [2, '2026-06-14'], [3, '2026-06-30'], [4, '2026-07-01'], [5, '2026-07-20']], {'OrderDate': 'DATE'})
 TINS = table('Label', 'TEXT', [[' Coffee'], ['Coffee'], ['Tea '], ['T-ea']])
 CODES = table('Code', 'TEXT', [['TEA-250'], ['COFFEE-1000']])
+PAIRS = table('Drink Flavor', 'TEXT TEXT', [['Tea', 'Mint'], ['Tea', 'Plum'], ['Coffee', 'Dark']])
 THREE = table('Amount', 'TEXT', [['250'], ['40'], ['9']])
 FOUR = table('Amount', 'TEXT', [['250'], ['40'], ['9'], ['a pinch']])
 # id: (lesson, [parts: (tables per step incl. start, steps, rows at the end)])
@@ -26,6 +27,7 @@ CASES = {
     'calendar-pages': ('dt-03-month-by-month', [([{'Slips': SLIPS_C}] * 3, 2, [['2025-06-01', 1], ['2026-06-01', 2], ['2026-07-01', 2]]),
                                                 ([{}] * 4, 3, [['2026-03-01']])]),
     'messy-labels': ('tx-01-tidy-text', [([{'Tins': TINS}] * 4, 3, [['Coffee', 2], ['Tea', 2]])]),
+    'join-strips': ('tx-04-join-text', [([{'Tins': PAIRS}] * 4, 3, [['Tea', 'Mint, Plum'], ['Coffee', 'Dark']])]),
     'label-parts': ('tx-02-take-text-apart', [([{'Codes': CODES}] * 5, 4, [['TEA-250', '250'], ['COFFEE-1000', '1000']])]),
     'kitchen-scale': ('tx-03-change-types-safely', [([{'Weights': THREE}] * 3 + [{'Weights': FOUR}] * 2, 4, [['a pinch', None], ['9', 9], ['40', 40], ['250', 250]])]),
 }
