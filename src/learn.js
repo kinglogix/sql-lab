@@ -774,7 +774,7 @@ function renderTask(b, opts={}){
       if (!r.error) out.append(resultBox(r, {max:20}));
       T.finding = ok && !!b.explain && findIn(b, r, out, () => { T.finding = false; renderFoot(); });   // the query is right; the answer is still to be found in its rows
       if (!ok && T.n >= 1) fb.dataset.sol = '1';
-      if (!ok && T.n === 1 && b.example) { const d = box.parentElement && box.parentElement.querySelector('.task-example'); if (d) d.open = true; }
+      if (!ok && T.n === 1 && b.example) { const d = box.parentElement && box.parentElement.querySelector('.task-example'); if (d) d.open = true; else { const k = box.parentElement && box.parentElement.querySelector('.seelink:not([hidden])'); if (k) k.click(); } }
       const solBtn = ok ? '' : !T.n ? (specific ? '' : '<div class="ex nudge">Read the question once more, then compare it with your result: which rows, and which columns?</div>')
         : (b.hint || !specific ? `<div class="ex stronger">${b.hint ? 'Hint: ' + lmdInline(b.hint) : 'Take it one clause at a time: which table, then which rows to keep, then what to show.'}</div>` : '') + `<details class="wsol"><summary>Show the answer</summary><pre class="lsql">${sqlHTML(sqlText(b.solution))}</pre></details>`;
       const said = finish(ok, (ok ? (T.finding ? '<b class="r">✓ Query correct.</b> Now find the answer in your rows.' : '<b class="r">✓ Correct.</b>') + (touch ? ' ' + esc(touch) : '') + helped() : '<b class="r">✗ Not yet.</b> ' + why + solBtn) + (ok && b.explain && !T.finding ? `<div class="ex">${lmd(b.explain)}</div>` : '') + nulls);
@@ -1042,24 +1042,20 @@ function renderReader(position){
   placeSave(true);
 }
 function stepCard(kick, title, sub){ const s = el('section',{class:'qcard lcard'}, el('div',{class:'kick',text:kick})); if (title) s.append(el('h1',{text:title})); if (sub) { const p = el('p',{}); p.innerHTML = lmdInline(sub); s.append(p); } return s; }
-/* "from See it" in a task opens that example right there, under the task's words and beside or above the empty editor: to read while they write.
-   While they type on a touch screen the same example is one tap away in the typing bar (opts.peek there and here share one switch). */
+/* Every task stands on its own. A worked example of the same kind is there for whoever wants one: it opens under the task's words, beside or above
+   the empty editor, to read while they write. While they type on a touch screen it is one tap away in the typing bar (opts.peek there and here share one switch). */
 function seeItExample(les, b){
   const x = b.seeIt && les.steps.filter(s => s.kind === 'see').flatMap(s => s.blocks).find(e => e.id === b.seeIt);
   return x ? {title:x.caption || 'Example', sql:sqlText(x.sql)} : null;
 }
 function linkSeeIt(task, x, c, id){
-  const ask = task.querySelector('.ask'); if (!ask) return; const w = document.createTreeWalker(ask, NodeFilter.SHOW_TEXT); let t;
-  while ((t = w.nextNode())) { const i = t.data.indexOf('See it'); if (i < 0) continue;
-    const rest = t.splitText(i); rest.data = rest.data.slice(6);
-    const link = el('button',{class:'lnk seelink',type:'button',text:'See it',onclick:() => x ? show(box.hidden) : setStep('see')}); rest.before(link);
-    if (!x) return;
-    const pre = el('pre',{class:'lsql',tabindex:'0','aria-label':'Example query'}); pre.innerHTML = sqlHTML(x.sql);
-    const box = el('section',{class:'seebox',id:'seebox','aria-label':'Example from See it',hidden:true},
-      el('div',{class:'seehd'}, el('span',{class:'note',text:x.title}), copyButton(x.sql, pre), el('button',{class:'btn ghost',type:'button',text:'Hide',onclick:() => { show(false); link.focus({preventScroll:true}); }})), pre);
-    const show = on => { box.hidden = !on; link.setAttribute('aria-expanded', String(on)); (c.peeks = c.peeks || {})[id] = on; if (x.onshow) x.onshow(on); };
-    link.setAttribute('aria-controls', 'seebox'); ask.after(box); show(!!(c.peeks || {})[id]);
-    return; }
+  const ask = task.querySelector('.ask'); if (!ask || !x) return;
+  const link = el('button',{class:'lnk seelink',type:'button',text:'Show an example','aria-controls':'seebox',onclick:() => show(box.hidden)});
+  const pre = el('pre',{class:'lsql',tabindex:'0','aria-label':'Example query'}); pre.innerHTML = sqlHTML(x.sql);
+  const box = el('section',{class:'seebox',id:'seebox','aria-label':'Example',hidden:true},
+    el('div',{class:'seehd'}, el('span',{class:'note',text:x.title}), copyButton(x.sql, pre), el('button',{class:'btn ghost',type:'button',text:'Hide',onclick:() => { show(false); link.focus({preventScroll:true}); }})), pre);
+  const show = on => { box.hidden = !on; link.hidden = on; link.setAttribute('aria-expanded', String(on)); (c.peeks = c.peeks || {})[id] = on; if (x.onshow) x.onshow(on); };
+  ask.after(link, box); show(!!(c.peeks || {})[id]);
 }
 /* A See it step can teach one idea at a time: an "idea" block starts a page, and the blocks after it belong to it. */
 const ideasOf = st => { const out = []; for (const b of (st ? st.blocks : [])) { if (b.type === 'idea') out.push({title:b.title, blocks:[]}); else if (out.length) out[out.length - 1].blocks.push(b); } return out; };
@@ -1128,7 +1124,7 @@ function renderStep(R){
       reminder.innerHTML = lmd(b.coach);
       card.append(reminder);
     }
-    if (b.example) {
+    if (b.example && !seen) {   // one example to open, never two
       const example = el('div', {class:'lmd'});
       example.innerHTML = lmd(b.example);
       card.append(el('details', {class:'whint task-example'},

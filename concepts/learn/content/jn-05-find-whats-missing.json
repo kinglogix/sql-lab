@@ -296,7 +296,7 @@
           "seeIt": "ex-never",
           "coach": "Who has to stay in the list, and what is empty when nothing matched?",
           "example": "Portuguese customers with no supplier in their city:\n\n```sql\nSELECT c.CompanyName\nFROM dbo.Customers AS c\nLEFT JOIN dbo.Suppliers AS s\n  ON s.City = c.City\nWHERE c.Country = 'Portugal'\n  AND s.SupplierID IS NULL;\n```",
-          "prompt": "Change from See it: only customers in Country 'Spain' or 'France', showing just `CompanyName`. Who has never ordered? Tables: `dbo.Customers`, `dbo.Orders`. Sort by CompanyName.",
+          "prompt": "Which customers in Spain or France have never ordered? Return their `CompanyName`, from `dbo.Customers` and `dbo.Orders`. Sort by CompanyName.",
           "review": "Sales wants to win a first order from quiet customers. From `dbo.Customers` and `dbo.Orders`, return `CompanyName` for customers whose Country is 'Spain' or 'France' and who have never placed an order. Sort by CompanyName.",
           "solution": [
             "SELECT c.CompanyName",

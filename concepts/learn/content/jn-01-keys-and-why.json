@@ -343,7 +343,7 @@
           "type": "write",
           "id": "f-on",
           "seeIt": "ex-products",
-          "prompt": "The produce buyer wants a labeled list of their products. Rebuild the product and category join from See it (ProductName from `dbo.Products`, CategoryName from `dbo.Categories`, sorted by ProductID), with one change: keep only products in CategoryID 7.",
+          "prompt": "The produce buyer wants a labeled list of products. For CategoryID 7, return `ProductName` from `dbo.Products` and `CategoryName` from `dbo.Categories`. Sort by ProductID.",
           "review": "The produce buyer wants a labeled list of their products. From `dbo.Products` and `dbo.Categories`, return ProductName and CategoryName for products in CategoryID 7. Sort by ProductID.",
           "solution": [
             "SELECT p.ProductName,",

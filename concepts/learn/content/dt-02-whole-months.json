@@ -343,7 +343,7 @@
           "type": "write",
           "id": "w-dec",
           "seeIt": "ex-july",
-          "prompt": "Change from See it: December 1996 instead of July. From `dbo.Orders`, return `OrderID` and `OrderDate`. Sort by OrderID.",
+          "prompt": "The office is closing the books for December 1996. From `dbo.Orders`, return `OrderID` and `OrderDate` for the orders placed in that month. Sort by OrderID.",
           "review": "Accounts is closing the books on December 1996. From `dbo.Orders`, return `OrderID` and `OrderDate` for every order with an OrderDate in December 1996. Sort by OrderID.",
           "solution": [
             "SELECT OrderID, OrderDate",
